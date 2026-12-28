@@ -431,22 +431,34 @@ if (recognition) {
 ДЛИНА: 1-2 коротких простых предложения, по-детски восторженно.
 Амир сказал: "${text}"`;
 
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+   try {
+      const cleanKey = apiKey.trim(); // Убираем случайные пробелы
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': cleanKey // Новый способ передачи ключа для AQ-формата!
+        },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
       });
+
       const data = await res.json();
+      
+      if (data.error) {
+        throw new Error(data.error.message);
+      }
+
       const reply = data.candidates[0].content.parts[0].text;
       if (reply.toLowerCase().includes("вирус") || reply.toLowerCase().includes("комет")) {
         playSfx('virus'); setMood('virus');
       }
       speak(reply);
     } catch(e) {
+      console.error(e);
       robotText.innerText = "Ошибка: " + e.message;
       playSfx('virus'); setMood('virus');
-      speak("Ой, сбой связи, проверь API-ключ!");
+      // Озвучиваем, что именно пошло не так
+      speak("Ой, ошибка: " + e.message);
     }
   };
 }
