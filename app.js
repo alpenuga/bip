@@ -1,12 +1,12 @@
 /**
- * БИП — Робот-наставник и космический учитель для Капитана Амира (v24)
+ * БИП — Робот-наставник и космический учитель для Капитана Амира (v25)
  * 
- * КЛЮЧЕВОЕ ОБНОВЛЕНИЕ:
- * 1. Динамический опрос Google ListModels: авто-определение доступных моделей для ключа AQ...
- * 2. Автоматический перебор и выбор рабочей модели на лету.
- * 3. Резервный вызов эндпоинта /interactions из AI Studio.
- * 4. Новый Год — строго 1 января, День Рождения — 30 ноября.
- * 5. Полная программа: Ранги 1-4, логопедия [Р, Ш, Л, Ж], Space English, таймер батареи (20 мин), Web Audio звуки.
+ * ИСПРАВЛЕНО:
+ * 1. Фильтрация аудио/TTS моделей (устранена ошибка "modality TEXT not supported").
+ * 2. Рабочая модель теперь навсегда сохраняется в localStorage (userState.geminiModel).
+ * 3. Непрерывный перебор моделей без вылета при коде 400.
+ * 4. Полная программа: Ранги 1-4, логопедия [Р, Ш, Л, Ж], Space English, 
+ *    Батарея 20 минут, Новый Год 1 января, ДР 30 ноября, Родительский замок (3 сек).
  */
 
 // ==========================================
@@ -15,6 +15,7 @@
 const defaultState = {
     stars: 0,
     geminiKey: '',
+    geminiModel: '', // Сохраняем рабочую модель навсегда!
     completedMissions: 0,
     battery: 100,
     lastHolidayYear: 0
@@ -62,7 +63,7 @@ function updateUI() {
 }
 
 // ==========================================
-// 2. КАЛЕНДАРЬ ПРАЗДНИКОВ (30 НОЯБРЯ И 1 ЯНВАРЯ)
+// 2. КАЛЕНДАРЬ (30 НОЯБРЯ И 1 ЯНВАРЯ)
 // ==========================================
 function getCurrentHoliday() {
     const now = new Date();
@@ -102,13 +103,13 @@ function checkHolidays() {
         setTimeout(() => {
             playSound('win');
             setEmotion('happy');
-            speakRobot('С Новым Годом, Амирчик! Сегодня первое января — время чудес и побед! Держи 5 праздничных звёзд!');
+            speakRobot('С Новым Годом, Амирчик! Сегодня первое января — время чудес и новых открытий! Держи 5 праздничных звёзд!');
         }, 1200);
     }
 }
 
 // ==========================================
-// 3. ПРОЦЕДУРНЫЕ ЗВУКИ (Web Audio API)
+// 3. ЗВУКИ WEB AUDIO API
 // ==========================================
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
@@ -272,12 +273,11 @@ function openParentSettings() {
                 box.innerHTML = '<span class="status-error">⚠️ Вставьте ключ в поле!</span>';
                 return;
             }
-            box.innerHTML = '<span class="status-wait">⏳ Опрашиваю модели Google для вашего ключа...</span>';
+            box.innerHTML = '<span class="status-wait">⏳ Подбираю лучшую текстовую модель...</span>';
             
-            // Проверка через авто-выбор моделей
             const test = await callGeminiApi('Ответь одним словом: Работает', inputVal);
             if (test.ok) {
-                box.innerHTML = `<span class="status-success">✅ Связь отличная!<br>Модель подобрана: <b>${test.model}</b></span>`;
+                box.innerHTML = `<span class="status-success">✅ Связь отличная!<br>Модель зафиксирована: <b>${test.model}</b></span>`;
                 playSound('win');
             } else {
                 let hint = test.error.includes('User location') ? '<span class="status-hint">💡 Включите VPN (США или Нидерланды).</span>' : '';
@@ -297,7 +297,6 @@ function openParentSettings() {
 
         document.getElementById('saveKeyBtn').onclick = () => {
             userState.geminiKey = document.getElementById('apiKeyInput').value.trim();
-            cachedWorkingModel = null; // сбрасываем кэш, чтобы перепроверить модель для нового ключа
             saveState();
             modal.classList.remove('show');
             setEmotion('happy');
@@ -340,10 +339,8 @@ function speakRobot(text, onEnd) {
 }
 
 // ==========================================
-// 8. ДИНАМИЧЕСКИЙ ИИ-МОЗГ (ListModels + Fallback)
+// 8. ИИ-МОЗГ С ЧИСТОЙ ФИЛЬТРАЦИЕЙ МОДЕЛЕЙ
 // ==========================================
-let cachedWorkingModel = null;
-
 function getSystemPrompt() {
     const now = new Date();
     const dateStr = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -354,7 +351,7 @@ function getSystemPrompt() {
     if (holiday?.type === 'birthday') {
         holidayInstruction = `ВНИМАНИЕ: Сегодня 30 ноября — ДЕНЬ РОЖДЕНИЯ АМИРА! Ему исполнилось ${holiday.age} лет! Поздравляй его радостно и тепло!`;
     } else if (holiday?.type === 'newyear') {
-        holidayInstruction = `ВНИМАНИЕ: Сегодня 1 января — НОВЫЙ ГОД! Поздравляй Амира с наступившим Новым Годом, желай космических побед!`;
+        holidayInstruction = `ВНИМАНИЕ: Сегодня 1 января — НОВЫЙ ГОД! Поздравляй Амира с наступившим Новым Годом!`;
     }
 
     return `
@@ -374,39 +371,37 @@ ${holidayInstruction}
 `;
 }
 
-// Запрос списка доступных моделей Google прямо для этого ключа
-async function fetchAvailableModels(apiKey) {
+// Запрос моделей с ЧИСТЫМ фильтром от аудио/TTS
+async function fetchTextOnlyModels(apiKey) {
     try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-            headers: { 'x-goog-api-key': apiKey }
-        });
+        const res = await fetch(url, { headers: { 'x-goog-api-key': apiKey } });
         const data = await res.json();
 
-        if (!res.ok) {
-            return { ok: false, error: data?.error?.message || `Код ошибки: ${res.status}` };
-        }
+        if (!res.ok || !data.models) return { ok: false };
 
-        if (!data.models || !Array.isArray(data.models)) {
-            return { ok: false, error: 'Google вернул пустой список моделей' };
-        }
+        // ИСКЛЮЧАЕМ все аудио, tts, embedding, imagen
+        const BLACKLIST = ['tts', 'audio', 'embed', 'imagen', 'realtime', 'aqa', 'preview-tts'];
 
-        // Фильтруем только модели, поддерживающие generateContent
         const valid = data.models
-            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+            .filter(m => {
+                const name = m.name.toLowerCase();
+                const isBlack = BLACKLIST.some(b => name.includes(b));
+                const isGen = m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent');
+                return isGen && !isBlack;
+            })
             .map(m => m.name.replace(/^models\//, ''));
 
-        if (valid.length === 0) {
-            return { ok: false, error: 'В вашем проекте Google нет моделей с поддержкой generateContent' };
-        }
+        if (!valid.length) return { ok: false };
 
-        // Сортировка по скорости и качеству
+        // Приоритеты: flash-latest -> 2.0-flash -> flash-lite -> 1.5-flash
         valid.sort((a, b) => {
-            const score = (name) => {
-                if (name.includes('2.0') && name.includes('flash')) return 100;
-                if (name.includes('1.5') && name.includes('flash')) return 80;
-                if (name.includes('flash')) return 60;
-                if (name.includes('pro')) return 40;
+            const score = (n) => {
+                if (n === 'gemini-flash-latest') return 100;
+                if (n === 'gemini-2.0-flash') return 90;
+                if (n === 'gemini-flash-lite-latest') return 85;
+                if (n.includes('2.0-flash')) return 80;
+                if (n.includes('1.5-flash')) return 70;
                 return 10;
             };
             return score(b) - score(a);
@@ -414,7 +409,7 @@ async function fetchAvailableModels(apiKey) {
 
         return { ok: true, models: valid };
     } catch (e) {
-        return { ok: false, error: e.message || 'Сетевая ошибка при запросе к Google' };
+        return { ok: false };
     }
 }
 
@@ -424,25 +419,27 @@ async function callGeminiApi(promptText, apiKey) {
 
     let candidates = [];
 
-    // Если есть кэшированная рабочая модель, пробуем сначала её
-    if (cachedWorkingModel) {
-        candidates.push(cachedWorkingModel);
+    // 1. Если модель уже сохранена в настройках пользователя — пробуем её первой
+    if (userState.geminiModel) {
+        candidates.push(userState.geminiModel);
     }
 
-    // Запрашиваем реальный список доступных моделей
-    const listResult = await fetchAvailableModels(cleanKey);
-    if (listResult.ok) {
-        for (const m of listResult.models) {
+    // 2. Получаем проверенный список только текстовых моделей
+    const fetched = await fetchTextOnlyModels(cleanKey);
+    if (fetched.ok) {
+        for (const m of fetched.models) {
             if (!candidates.includes(m)) candidates.push(m);
         }
-    } else if (candidates.length === 0) {
-        // Если ListModels не ответил, используем стандартный резерв
-        candidates = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-flash-latest', 'gemini-pro'];
+    }
+
+    // 3. Резервный список гарантированных моделей
+    const fallback = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-1.5-flash'];
+    for (const m of fallback) {
+        if (!candidates.includes(m)) candidates.push(m);
     }
 
     let lastError = '';
 
-    // Перебор доступных моделей по очереди
     for (const model of candidates) {
         try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
@@ -469,44 +466,26 @@ async function callGeminiApi(promptText, apiKey) {
             if (response.ok) {
                 const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (reply) {
-                    cachedWorkingModel = model; // Запоминаем рабочую модель!
+                    // УСПЕХ: Навсегда сохраняем рабочую модель в localStorage!
+                    userState.geminiModel = model;
+                    saveState();
                     return { ok: true, reply, model };
                 }
             } else {
                 lastError = data?.error?.message || `Код: ${response.status}`;
-                if (response.status === 400 || response.status === 403) {
-                    return { ok: false, error: lastError };
+                // Если неверный ключ или блок региона — выходим
+                if (response.status === 403 || lastError.includes('API_KEY_INVALID')) {
+                    return { ok: false, error: 'Недействительный API-ключ' };
                 }
+                // При других ошибках (в т.ч. 400) пробуем следующую модель!
+                continue;
             }
         } catch (e) {
             lastError = e.message;
         }
     }
 
-    // Дополнительный резерв: эндпоинт Quickstart (/interactions)
-    try {
-        const interUrl = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(cleanKey)}`;
-        const interRes = await fetch(interUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': cleanKey
-            },
-            body: JSON.stringify({
-                model: candidates[0] || 'gemini-2.0-flash',
-                input: getSystemPrompt() + "\nКапитан Амир говорит: " + promptText
-            })
-        });
-        if (interRes.ok) {
-            const interData = await interRes.json();
-            const reply = interData?.output || interData?.text || interData?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (reply) {
-                return { ok: true, reply, model: 'Quickstart interactions' };
-            }
-        }
-    } catch (e) {}
-
-    return { ok: false, error: lastError || 'Все доступные модели вернули ошибку' };
+    return { ok: false, error: lastError || 'Все модели вернули ошибку' };
 }
 
 async function queryGemini(userText) {
@@ -617,7 +596,6 @@ function handleChildSpeech(text) {
 // 9. БАНК МИССИЙ (РАНГИ 1-4 + ПРАЗДНИКИ)
 // ==========================================
 const MISSIONS_BY_RANK = {
-    // РАНГ 1: Фонематический слух, азбука, счёт 1-5, разминка и дыхание
     1: [
         {
             q: 'Амирчик, какой первый звук в слове АРБУЗ? 🍉',
@@ -667,7 +645,6 @@ const MISSIONS_BY_RANK = {
         }
     ],
 
-    // РАНГ 2: Склады, чтение, логика ("Четвертый лишний"), вычитание, IRL-квесты
     2: [
         {
             q: 'Давай сложим буквы: буква Б и буква А вместе звучат как...',
@@ -706,7 +683,6 @@ const MISSIONS_BY_RANK = {
         }
     ],
 
-    // РАНГ 3: Логопедия [Р, Ш, Л, Ж], счёт до 10, навигация (право/лево), семья
     3: [
         {
             q: 'Логопедический мотор: Скажи громко и чётко звук [Р]: Р-Р-Р-АКЕТА! 🚀',
@@ -742,7 +718,6 @@ const MISSIONS_BY_RANK = {
         }
     ],
 
-    // РАНГ 4: Космический английский язык (Space English) + Эрудиция
     4: [
         {
             q: 'Космический английский: Как по-английски сказать ЗВЕЗДА? ⭐',
@@ -782,7 +757,6 @@ const MISSIONS_BY_RANK = {
     ]
 };
 
-// Праздничные миссии
 const HOLIDAY_MISSIONS = {
     birthday: {
         q: 'Праздничная именинная миссия: Загадай самое заветное желание к звёздам и улыбнись! 🎂',
@@ -863,7 +837,7 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// Клик по бейджу звёзд открывает Звездолёт
+// Клик по бейджу звёзд
 document.addEventListener('click', (e) => {
     if (e.target && (e.target.id === 'starCount' || (e.target.classList.contains('badge') && e.target.innerText.includes('⭐')))) {
         openShipModal();
