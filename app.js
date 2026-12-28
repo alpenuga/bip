@@ -1,9 +1,9 @@
 // ==========================================
-// СОСТОЯНИЕ АМИРА (Прогресс и настройки)
+// 1. СОСТОЯНИЕ И ПЕРЕМЕННЫЕ
 // ==========================================
 let apiKey = localStorage.getItem('gemini_api_key') || '';
 let userState = JSON.parse(localStorage.getItem('amir_state')) || {
-  level: 1,           // 1: Буквы + счет 1-5; 2: Слоги + счет до 10; 3: Слова + арифметика; 4: Английский
+  level: 1,
   stars: 0,
   streak: 0,
   battery: 100,
@@ -16,13 +16,17 @@ function saveState() {
 }
 
 function updateUI() {
-  document.getElementById('starCount').innerText = userState.stars;
-  document.getElementById('levelBadge').innerText = "Ранг: " + userState.level;
-  document.getElementById('batteryPercent').innerText = userState.battery;
+  const sc = document.getElementById('starCount');
+  const lb = document.getElementById('levelBadge');
+  const bp = document.getElementById('batteryPercent');
+  const bb = document.getElementById('batteryBadge');
   
-  const bBadge = document.getElementById('batteryBadge');
-  if (userState.battery <= 20) bBadge.style.color = '#ef4444';
-  else bBadge.style.color = '#10b981';
+  if (sc) sc.innerText = userState.stars;
+  if (lb) lb.innerText = "Ранг: " + userState.level;
+  if (bp) bp.innerText = userState.battery;
+  if (bb) {
+    bb.style.color = userState.battery <= 20 ? '#ef4444' : '#10b981';
+  }
 }
 
 const robotScreen = document.getElementById('robotScreen');
@@ -33,7 +37,7 @@ const eyeR = document.getElementById('eyeRight');
 const cheeks = document.querySelectorAll('.cheek');
 
 // ==========================================
-// ЗВУКОВОЙ ДВИЖОК РОБОТА (Web Audio API)
+// 2. ЗВУКИ РОБОТА (Web Audio API)
 // ==========================================
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
@@ -69,8 +73,11 @@ function playSfx(type) {
   } catch(e) {}
 }
 
-// Эмоции
+// ==========================================
+// 3. ЭМОЦИИ И ГОЛОС
+// ==========================================
 function setMood(mood) {
+  if (!robotScreen || !eyeL || !eyeR) return;
   robotScreen.classList.remove('listen', 'shake', 'jump');
   eyeL.className = 'eye'; eyeR.className = 'eye';
   cheeks.forEach(c => c.classList.remove('show'));
@@ -90,23 +97,131 @@ function setMood(mood) {
 }
 
 setInterval(() => {
-  if (userState.battery > 0 && !robotScreen.classList.contains('listen')) {
+  if (userState.battery > 0 && robotScreen && !robotScreen.classList.contains('listen')) {
     setMood('blink'); setTimeout(() => setMood('normal'), 200);
   }
 }, 4500);
 
 function speak(text, callback) {
   window.speechSynthesis.cancel();
-  robotText.innerText = text;
+  if (robotText) robotText.innerText = text;
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = 'ru-RU'; utter.pitch = 1.35; utter.rate = 0.95;
-  utter.onstart = () => { if (!robotScreen.classList.contains('shake')) setMood('happy'); };
+  utter.onstart = () => { if (robotScreen && !robotScreen.classList.contains('shake')) setMood('happy'); };
   utter.onend = () => { setMood('normal'); if (callback) callback(); };
   window.speechSynthesis.speak(utter);
 }
 
 // ==========================================
-// БОЛЬШАЯ ОБРАЗОВАТЕЛЬНАЯ БАЗА
+// 4. МИКРОФОН И ДИАЛОГ С ИИ (GEMINI)
+// ==========================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+if (recognition) {
+  recognition.lang = 'ru-RU';
+  recognition.continuous = false;
+}
+
+let cachedWorkingModel = null;
+
+// КНОПКА РАЗГОВОРА
+const talkBtn = document.getElementById('talkBtn');
+if (talkBtn) {
+  talkBtn.onclick = () => {
+    if (!apiKey) {
+      alert("Взрослым: зажмите шестеренку на 3 сек в правом углу для настройки ключа!");
+      return;
+    }
+    if (!recognition) {
+      alert("Распознавание речи не поддерживается. Откройте в браузере Google Chrome!");
+      return;
+    }
+    playSfx('listen');
+    setMood('listen');
+    if (gameArea) gameArea.innerHTML = '';
+    if (robotText) robotText.innerText = "Капитан Амир, я слушаю тебя...";
+    try {
+      recognition.start();
+    } catch(e) {
+      console.log("Распознавание уже запущено");
+    }
+  };
+}
+
+if (recognition) {
+  recognition.onresult = async (event) => {
+    const text = event.results[0][0].transcript;
+    setMood('think'); 
+    if (robotText) robotText.innerText = "Связываюсь со спутником...";
+
+    const prompt = `Ты Бип — добрый робот-исследователь, верный друг и наставник мальчика АМИРА (родился 30 ноября 2020 г.).
+КОНТЕКСТ: Амир сейчас на Ранге ${userState.level} обучения, собрал ${userState.stars} звезд.
+СЕМЬЯ: У Амира любимая БАБУЛЯ и СЕСТРЕНКА. НИКОГДА не упоминай маму! Амир — рыцарь и защитник дома.
+ПЛОХИЕ СЛОВА: Если говорит мат/грубости — не ругай, назови это "ржавым вирусом" и предложи космическую замену ("Тысяча комет!").
+ДЛИНА: 1-2 коротких простых предложения, по-детски восторженно.
+Амир сказал: "${text}"`;
+
+    try {
+      const cleanKey = apiKey.trim();
+
+      // Автоматический перебор моделей, пока одна не ответит
+      const candidateModels = cachedWorkingModel ? [cachedWorkingModel] : [
+        'gemini-2.0-flash',
+        'gemini-1.5-flash-latest',
+        'gemini-1.5-flash-002',
+        'gemini-1.5-flash',
+        'gemini-pro'
+      ];
+
+      let reply = null;
+      let lastErr = null;
+
+      for (let m of candidateModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cleanKey
+            },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+
+          const data = await res.json();
+          if (data.candidates && data.candidates[0].content.parts[0].text) {
+            reply = data.candidates[0].content.parts[0].text;
+            cachedWorkingModel = m; // Запоминаем рабочую модель
+            break;
+          } else if (data.error) {
+            lastErr = data.error.message;
+          }
+        } catch(e) {
+          lastErr = e.message;
+        }
+      }
+
+      if (!reply) throw new Error(lastErr || "Сервер Google не ответил");
+
+      if (reply.toLowerCase().includes("вирус") || reply.toLowerCase().includes("комет")) {
+        playSfx('virus'); setMood('virus');
+      }
+      speak(reply);
+
+    } catch(e) {
+      if (robotText) robotText.innerText = "Ошибка: " + e.message;
+      playSfx('virus'); setMood('virus');
+      speak("Ой, ошибка: " + e.message);
+    }
+  };
+
+  recognition.onerror = () => {
+    setMood('normal');
+    if (robotText) robotText.innerText = "Я не расслышал, повтори еще раз!";
+  };
+}
+
+// ==========================================
+// 5. БАЗА ЗАДАНИЙ И ОБУЧЕНИЕ
 // ==========================================
 const database = {
   letters: ['А', 'Б', 'О', 'У', 'М', 'К', 'И', 'С'],
@@ -127,7 +242,6 @@ const database = {
     "Приказ Капитана: отнеси 3 игрушки на их космическую станцию!",
     "Задание защитника: рассмеши сестренку или покажи ей забавную рожицу!"
   ],
-  // 1. Фонематический слух (Угадай первую букву слова)
   phonics: [
     { word: "АРБУЗ", emoji: "🍉", sound: "А" },
     { word: "КОТ", emoji: "🐱", sound: "К" },
@@ -135,13 +249,11 @@ const database = {
     { word: "БАНАН", emoji: "🍌", sound: "Б" },
     { word: "МАШИНА", emoji: "🚗", sound: "М" }
   ],
-  // 2. Логика (Четвертый лишний)
   logic: [
     { items: ["🍎", "🍌", "🍇", "🥕"], odd: "🥕", hint: "Морковь — это овощ, а остальное — фрукты!" },
     { items: ["🚗", "✈️", "🚀", "🐶"], odd: "🐶", hint: "Собака — живое животное, а остальное — транспорт!" },
     { items: ["🐱", "🐻", "🦁", "⚽"], odd: "⚽", hint: "Мячик — игрушка, а остальные — звери!" }
   ],
-  // 3. Безопасность и Мир
   world: [
     { q: "Загорелся КРАСНЫЙ сигнал светофора 🔴! Что делает Капитан?", choices: ["СТОИТ 🛑", "БЕЖИТ 🏃"], correct: "СТОИТ 🛑" },
     { q: "На небе светит Луна и сияют звезды 🌙. Что делают космонавты?", choices: ["СПЯТ 😴", "КРИЧАТ 📢"], correct: "СПЯТ 😴" },
@@ -149,10 +261,9 @@ const database = {
   ]
 };
 
-// ==========================================
-// ГЛАВНЫЙ ЦЕНТР УПРАВЛЕНИЯ МИССИЯМИ
-// ==========================================
-document.getElementById('adventureBtn').onclick = nextMission;
+// КНОПКА МИССИИ
+const advBtn = document.getElementById('adventureBtn');
+if (advBtn) advBtn.onclick = nextMission;
 
 function nextMission() {
   if (userState.battery <= 0) {
@@ -161,48 +272,37 @@ function nextMission() {
     return;
   }
 
-  // Тратим 4% батареи за миссию
   userState.battery = Math.max(0, userState.battery - 4);
   saveState();
 
   playSfx('listen');
-  gameArea.innerHTML = '';
+  if (gameArea) gameArea.innerHTML = '';
 
-  // Сбалансированный выбор направления:
   const roll = Math.random();
-
-  if (roll < 0.12) {
-    runEmotionCheck();     // Эмоциональный термометр
-  } else if (roll < 0.24) {
-    runPhonicsTask();      // Фонематический слух
-  } else if (roll < 0.36) {
-    runLogicTask();        // Логика "Четвертый лишний"
-  } else if (roll < 0.46) {
-    runWorldSafetyTask();  // Окружающий мир и безопасность
-  } else if (roll < 0.56) {
-    runMotorRoute();       // Пальчиковый маршрут (моторика)
-  } else if (roll < 0.68) {
-    runRealQuest();        // Забота о семье (бабуля / сестра)
-  } else if (roll < 0.78) {
-    runSpeechDrill();      // Логопедия
-  } else {
-    runLearningTask();     // Буквы, счет, слоги
-  }
+  if (roll < 0.12) runEmotionCheck();
+  else if (roll < 0.24) runPhonicsTask();
+  else if (roll < 0.36) runLogicTask();
+  else if (roll < 0.46) runWorldSafetyTask();
+  else if (roll < 0.56) runMotorRoute();
+  else if (roll < 0.68) runRealQuest();
+  else if (roll < 0.78) runSpeechDrill();
+  else runLearningTask();
 }
 
-// 1. Эмоциональный термометр
 function runEmotionCheck() {
   speak("Капитан Амир, как твое настроение в каюте прямо сейчас?", () => {
-    gameArea.innerHTML = `
-      <button class="game-btn" onclick="handleEmotion('happy')">😃 Веселое</button>
-      <button class="game-btn" onclick="handleEmotion('angry')">😠 Сердитое</button>
-      <button class="game-btn" onclick="handleEmotion('tired')">🥺 Устал</button>
-    `;
+    if (gameArea) {
+      gameArea.innerHTML = `
+        <button class="game-btn" onclick="handleEmotion('happy')">😃 Веселое</button>
+        <button class="game-btn" onclick="handleEmotion('angry')">😠 Сердитое</button>
+        <button class="game-btn" onclick="handleEmotion('tired')">🥺 Устал</button>
+      `;
+    }
   });
 }
 
 function handleEmotion(mood) {
-  gameArea.innerHTML = '';
+  if (gameArea) gameArea.innerHTML = '';
   if (mood === 'angry') {
     playSfx('virus'); setMood('virus');
     speak("Ого, вулкан злости проснулся! Давай крепко сожмем кулачки... а теперь сильно выдохнем и сдуем тучку: Фу-у-ух! Полегчало? Настоящие рыцари управляют гневом!");
@@ -215,7 +315,6 @@ function handleEmotion(mood) {
   }
 }
 
-// 2. Фонематический слух
 function runPhonicsTask() {
   const item = database.phonics[Math.floor(Math.random() * database.phonics.length)];
   const choices = makeChoices(item.sound, database.letters);
@@ -224,20 +323,22 @@ function runPhonicsTask() {
   });
 }
 
-// 3. Логика: Четвертый лишний
 function runLogicTask() {
   const puzzle = database.logic[Math.floor(Math.random() * database.logic.length)];
   speak("Радар нашел странный предмет! Капитан, что здесь лишнее?", () => {
-    gameArea.innerHTML = puzzle.items.map(item => 
-      `<button class="game-btn" style="font-size:32px; padding:10px 16px;" onclick="checkLogicAnswer('${item}', '${puzzle.odd}', '${puzzle.hint}')">${item}</button>`
-    ).join('');
+    if (gameArea) {
+      gameArea.innerHTML = puzzle.items.map(item => 
+        `<button class="game-btn" style="font-size:32px; padding:10px 16px;" onclick="checkLogicAnswer('${item}', '${puzzle.odd}', '${puzzle.hint}')">${item}</button>`
+      ).join('');
+    }
   });
 }
 
 function checkLogicAnswer(selected, correct, hint) {
   if (selected === correct) {
     playSfx('success'); setMood('happy'); confetti({ particleCount: 70, spread: 60 });
-    userState.stars += 2; saveState(); gameArea.innerHTML = '';
+    userState.stars += 2; saveState(); 
+    if (gameArea) gameArea.innerHTML = '';
     speak("Браво, Капитан! Точно в цель! " + hint);
   } else {
     playSfx('virus'); setMood('virus');
@@ -245,7 +346,6 @@ function checkLogicAnswer(selected, correct, hint) {
   }
 }
 
-// 4. Окружающий мир и безопасность
 function runWorldSafetyTask() {
   const w = database.world[Math.floor(Math.random() * database.world.length)];
   speak(w.q, () => {
@@ -253,7 +353,6 @@ function runWorldSafetyTask() {
   });
 }
 
-// 5. Моторика: Звездный маршрут
 let motorStep = 1;
 function runMotorRoute() {
   motorStep = 1;
@@ -263,9 +362,11 @@ function runMotorRoute() {
 }
 
 function renderMotorButtons() {
-  gameArea.innerHTML = [1, 2, 3].map(num => `
-    <button id="motorBtn${num}" class="game-btn" style="width:65px; height:65px; ${num < motorStep ? 'background:#10b981;' : ''}" onclick="touchMotorStep(${num})">${num} ⭐</button>
-  `).join('');
+  if (gameArea) {
+    gameArea.innerHTML = [1, 2, 3].map(num => `
+      <button class="game-btn" style="width:65px; height:65px; ${num < motorStep ? 'background:#10b981;' : ''}" onclick="touchMotorStep(${num})">${num} ⭐</button>
+    `).join('');
+  }
 }
 
 function touchMotorStep(step) {
@@ -274,7 +375,8 @@ function touchMotorStep(step) {
     motorStep++;
     if (motorStep > 3) {
       playSfx('success'); setMood('happy'); confetti({ particleCount: 70 });
-      userState.stars += 1; saveState(); gameArea.innerHTML = '';
+      userState.stars += 1; saveState(); 
+      if (gameArea) gameArea.innerHTML = '';
       speak("Отличная моторика! Маршрут проложен пальчиком на 100%!");
     } else {
       renderMotorButtons();
@@ -282,7 +384,6 @@ function touchMotorStep(step) {
   }
 }
 
-// 6. Базовые учебные миссии
 function runLearningTask() {
   const lvl = userState.level;
 
@@ -339,9 +440,11 @@ function makeChoices(correct, pool) {
 }
 
 function renderButtons(choices, correct, winMsg) {
-  gameArea.innerHTML = choices.map(val => 
-    `<button class="game-btn" onclick="checkAnswer('${val}', '${correct}', '${winMsg}')">${val}</button>`
-  ).join('');
+  if (gameArea) {
+    gameArea.innerHTML = choices.map(val => 
+      `<button class="game-btn" onclick="checkAnswer('${val}', '${correct}', '${winMsg}')">${val}</button>`
+    ).join('');
+  }
 }
 
 function checkAnswer(selected, correct, winMsg) {
@@ -362,37 +465,37 @@ function checkAnswer(selected, correct, winMsg) {
   }
 }
 
-// 7. Квесты Семьи
 function runRealQuest() {
   const q = database.quests[Math.floor(Math.random() * database.quests.length)];
   speak(q, () => {
-    gameArea.innerHTML = `<button class="action-btn" onclick="finishQuest()">⭐ Выполнено, Бип!</button>`;
+    if (gameArea) gameArea.innerHTML = `<button class="action-btn" onclick="finishQuest()">⭐ Выполнено, Бип!</button>`;
   });
 }
 function finishQuest() {
   playSfx('success'); setMood('happy'); confetti({ particleCount: 90, spread: 70 });
-  userState.stars += 2; saveState(); gameArea.innerHTML = '';
+  userState.stars += 2; saveState(); 
+  if (gameArea) gameArea.innerHTML = '';
   speak("Настоящий защитник дома! Бабуля и сестренка тобой гордятся!");
 }
 
-// 8. Логопедия
 function runSpeechDrill() {
   const d = database.speech[Math.floor(Math.random() * database.speech.length)];
   speak(d.prompt + " Повтори: " + d.phrase, () => {
-    gameArea.innerHTML = `<button class="action-btn" onclick="testSpeech('${d.target}')">🎤 Повторить чисто!</button>`;
+    if (gameArea) gameArea.innerHTML = `<button class="action-btn" onclick="testSpeech('${d.target}')">🎤 Повторить чисто!</button>`;
   });
 }
 
 function testSpeech(target) {
   if (!recognition) return;
   playSfx('listen'); setMood('listen');
-  robotText.innerText = "Слушаю каждую буковку...";
+  if (robotText) robotText.innerText = "Слушаю каждую буковку...";
   try { recognition.start(); } catch(e){}
   recognition.onresult = (e) => {
     const text = e.results[0][0].transcript.toLowerCase();
     if (text.includes(target) || text.length > 5) {
       playSfx('success'); setMood('happy'); confetti({ particleCount: 70, spread: 60 });
-      userState.stars += 1; saveState(); gameArea.innerHTML = '';
+      userState.stars += 1; saveState(); 
+      if (gameArea) gameArea.innerHTML = '';
       speak("Рация звучит кристально чисто! Какая четкая речь!");
     } else {
       playSfx('virus'); setMood('virus');
@@ -402,125 +505,65 @@ function testSpeech(target) {
 }
 
 // ==========================================
-// ДИАЛОГ С ИИ
+// 6. НАСТРОЙКИ И ЗВЕЗДОЛЕТ
 // ==========================================
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const recognition = SpeechRecognition ? new SpeechRecognition() : null;
-// ==========================================
-// ДИАЛОГ С ИИ (АВТОМАТИЧЕСКИЙ ПОДБОР МОДЕЛИ)
-// ==========================================
-let workingModel = null; // Запомнит рабочую модель навсегда
-
-if (recognition) {
-  recognition.onresult = async (event) => {
-    const text = event.results[0][0].transcript;
-    setMood('think'); 
-    robotText.innerText = "Связываюсь со спутником...";
-
-    const prompt = `Ты Бип — добрый робот-исследователь, верный друг и наставник мальчика АМИРА (родился 30 ноября 2020 г.).
-КОНТЕКСТ: Амир сейчас на Ранге ${userState.level} обучения, собрал ${userState.stars} звезд.
-СЕМЬЯ: У Амира любимая БАБУЛЯ и СЕСТРЕНКА. НИКОГДА не упоминай маму! Амир — рыцарь и защитник дома.
-ПЛОХИЕ СЛОВА: Если говорит мат/грубости — не ругай, назови это "ржавым вирусом" и предложи космическую замену ("Тысяча комет!").
-ДЛИНА: 1-2 коротких простых предложения, по-детски восторженно.
-Амир сказал: "${text}"`;
-
-    try {
-      const cleanKey = apiKey.trim();
-
-      // ШАГ 1: Если мы еще не знаем точную модель вашего аккаунта — спрашиваем у Google список
-      if (!workingModel) {
-        robotText.innerText = "Настраиваю частоту...";
-        const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-          headers: { 'x-goog-api-key': cleanKey }
-        });
-        const listData = await listRes.json();
-        
-        if (listData.models && listData.models.length > 0) {
-          // Ищем модель со словом flash или любую умеющую отвечать на текст
-          const found = listData.models.find(m => 
-            m.supportedGenerationMethods && 
-            m.supportedGenerationMethods.includes('generateContent') &&
-            m.name.includes('flash')
-          ) || listData.models.find(m => 
-            m.supportedGenerationMethods && 
-            m.supportedGenerationMethods.includes('generateContent')
-          );
-
-          if (found) {
-            workingModel = found.name; // Например: "models/gemini-2.0-flash" или "models/gemini-1.5-flash-002"
-            console.log("Успешно найдена модель:", workingModel);
-          }
-        }
-      }
-
-      // Если список не отдался, берем универсальный запасной вариант
-      const modelToUse = workingModel || 'models/gemini-1.5-flash-latest';
-
-      // ШАГ 2: Отправляем сообщение Амира в найденную модель
-      robotText.innerText = "Бип думает...";
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelToUse}:generateContent`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': cleanKey
-        },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-
-      const data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-
-      const reply = data.candidates[0].content.parts[0].text;
-      
-      if (reply.toLowerCase().includes("вирус") || reply.toLowerCase().includes("комет")) {
-        playSfx('virus'); setMood('virus');
-      }
-      speak(reply);
-
-    } catch(e) {
-      workingModel = null; // сбрасываем при ошибке для повторного поиска
-      robotText.innerText = "Ошибка: " + e.message;
-      playSfx('virus'); setMood('virus');
-      speak("Ой, ошибка: " + e.message);
-    }
+const shipBtn = document.getElementById('shipBtn');
+if (shipBtn) {
+  shipBtn.onclick = () => {
+    const percent = Math.min(100, (userState.stars / 30) * 100);
+    const sb = document.getElementById('shipBar');
+    const ss = document.getElementById('shipStatus');
+    const sm = document.getElementById('shipModal');
+    if (sb) sb.style.width = percent + '%';
+    if (ss) ss.innerText = `Собрано: ${userState.stars} ⭐. Звездолет готов на ${Math.round(percent)}%!`;
+    if (sm) sm.style.display = 'flex';
   };
 }
+function closeShipModal() { 
+  const sm = document.getElementById('shipModal');
+  if (sm) sm.style.display = 'none'; 
+}
 
-// Ремонт Звездолета
-document.getElementById('shipBtn').onclick = () => {
-  const percent = Math.min(100, (userState.stars / 30) * 100);
-  document.getElementById('shipBar').style.width = percent + '%';
-  document.getElementById('shipStatus').innerText = `Собрано: ${userState.stars} ⭐. Звездолет готов на ${Math.round(percent)}%!`;
-  document.getElementById('shipModal').style.display = 'flex';
-};
-function closeShipModal() { document.getElementById('shipModal').style.display = 'none'; }
-
-// Настройки
 let pressTimer;
 const settingsBtn = document.getElementById('settingsBtn');
-settingsBtn.addEventListener('pointerdown', () => {
-  pressTimer = setTimeout(() => {
-    document.getElementById('keyInput').value = apiKey;
-    document.getElementById('settingsModal').style.display = 'flex';
-  }, 3000);
-});
-settingsBtn.addEventListener('pointerup', () => clearTimeout(pressTimer));
+if (settingsBtn) {
+  settingsBtn.addEventListener('pointerdown', () => {
+    pressTimer = setTimeout(() => {
+      const ki = document.getElementById('keyInput');
+      const sm = document.getElementById('settingsModal');
+      if (ki) ki.value = apiKey;
+      if (sm) sm.style.display = 'flex';
+    }, 3000);
+  });
+  settingsBtn.addEventListener('pointerup', () => clearTimeout(pressTimer));
+}
 
 function saveSettings() {
-  apiKey = document.getElementById('keyInput').value.trim();
-  localStorage.setItem('gemini_api_key', apiKey);
-  document.getElementById('settingsModal').style.display = 'none';
+  const ki = document.getElementById('keyInput');
+  const sm = document.getElementById('settingsModal');
+  if (ki) {
+    apiKey = ki.value.trim();
+    localStorage.setItem('gemini_api_key', apiKey);
+  }
+  if (sm) sm.style.display = 'none';
   playSfx('success'); speak("Настройки сохранены!");
 }
+
 function resetBattery() {
   userState.battery = 100; saveState();
-  document.getElementById('settingsModal').style.display = 'none';
+  const sm = document.getElementById('settingsModal');
+  if (sm) sm.style.display = 'none';
   speak("Бип полностью заряжен и готов к приключениям!");
 }
-function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
 
-// Инициализация при старте
+function closeSettings() { 
+  const sm = document.getElementById('settingsModal');
+  if (sm) sm.style.display = 'none'; 
+}
+
 window.addEventListener('load', () => {
   updateUI();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  }
 });
