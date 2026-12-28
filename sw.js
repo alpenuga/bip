@@ -1,40 +1,26 @@
-const CACHE_NAME = 'bip-robot-v9'; 
+const CACHE_NAME = 'bip-amir-v14';
 
-const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './app.js',
-  './manifest.json',
-  './icon.svg'
-];
-
-// 1. Скачиваем новые файлы
 self.addEventListener('install', (e) => {
-  self.skipWaiting(); // Принудительно активируем сразу
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+  self.skipWaiting();
 });
 
-// 2. Удаляем старый кэш (v1), чтобы телефон не показывал старый дизайн
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
+        keys.map((k) => caches.delete(k))
       );
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
-// 3. Отдаем файлы
 self.addEventListener('fetch', (e) => {
+  // Запросы к Gemini API отправляем напрямую в сеть
+  if (e.request.url.includes('googleapis.com')) {
+    e.respondWith(fetch(e.request));
+    return;
+  }
   e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+    fetch(e.request).catch(() => caches.match(e.request))
   );
 });
