@@ -1,15 +1,16 @@
 /**
- * БИП — Робот-друг для Амира (v16)
- * Исправлено: чистый заголовок x-goog-api-key для ключей AQ., 
- * кнопка тестирования связи в настройках, блокировка зачитывания тех. ошибок.
+ * БИП — Робот-друг для Амира (v18)
+ * Стили полностью отделены в style.css.
+ * Исправлена модель Gemini 2.0 Flash и поддержка ключей AQ...
  */
 
-// 1. Состояние
+// ==========================================
+// 1. СОСТОЯНИЕ И ХРАНИЛИЩЕ
+// ==========================================
 const defaultState = {
     stars: 0,
     geminiKey: ''
 };
-
 let userState = JSON.parse(localStorage.getItem('bip_amir_state')) || defaultState;
 
 function saveState() {
@@ -18,171 +19,139 @@ function saveState() {
 }
 
 function updateUI() {
-    const starCount = document.getElementById('starCount');
-    const rankTitle = document.getElementById('rankLevel') || document.getElementById('rankTitle');
-    if (starCount) starCount.innerText = userState.stars;
-    if (rankTitle) rankTitle.innerText = Math.floor(userState.stars / 10) + 1;
-}
-
-// 2. Закрытие окон
-function closeShipModal() {
-    const shipModal = document.getElementById('shipModal');
-    if (shipModal) {
-        shipModal.classList.add('hidden');
-        shipModal.style.display = 'none';
+    const starCount = document.getElementById('starCount') || document.querySelector('.badge');
+    if (starCount && starCount.innerText.includes('⭐')) {
+        starCount.innerText = `⭐ ${userState.stars}`;
+    } else if (starCount) {
+        starCount.innerText = userState.stars;
     }
 }
 
-document.addEventListener('click', (e) => {
-    if (e.target && (e.target.id === 'closeShipModal' || e.target.innerText.includes('Назад к миссиям'))) {
-        closeShipModal();
-    }
-});
+// ==========================================
+// 2. УПРАВЛЕНИЕ ЭМОЦИЯМИ РОБОТА (через style.css)
+// ==========================================
+const robotScreen = document.querySelector('.robot-screen');
+const eyes = document.querySelectorAll('.eye');
+const cheeks = document.querySelectorAll('.cheek');
 
-// 3. Окно настроек с кнопкой «🧪 Проверить ключ»
+function setEmotion(type) {
+    // Сброс всех анимаций
+    eyes.forEach(e => e.className = 'eye');
+    cheeks.forEach(c => c.classList.remove('show'));
+    if (robotScreen) robotScreen.classList.remove('listen', 'shake', 'jump');
+
+    if (type === 'happy') {
+        eyes.forEach(e => e.classList.add('happy'));
+        cheeks.forEach(c => c.classList.add('show'));
+        if (robotScreen) robotScreen.classList.add('jump');
+    } else if (type === 'think') {
+        eyes.forEach(e => e.classList.add('think'));
+    } else if (type === 'listen') {
+        if (robotScreen) robotScreen.classList.add('listen');
+    } else if (type === 'virus') {
+        eyes.forEach(e => e.classList.add('virus'));
+        if (robotScreen) robotScreen.classList.add('shake');
+    }
+}
+
+// Автоматическое моргание робота
+setInterval(() => {
+    if (eyes.length && !eyes[0].classList.contains('think') && !eyes[0].classList.contains('virus')) {
+        eyes.forEach(e => e.classList.add('blink'));
+        setTimeout(() => eyes.forEach(e => e.classList.remove('blink')), 250);
+    }
+}, 4500);
+
+// ==========================================
+// 3. ОКНО НАСТРОЕК КЛЮЧА ИИ (без инлайн-стилей)
+// ==========================================
 function openParentSettings() {
-    closeShipModal();
-
-    let modal = document.getElementById('customParentModal');
+    let modal = document.getElementById('parentModal');
     if (!modal) {
         modal = document.createElement('div');
-        modal.id = 'customParentModal';
-        modal.style.cssText = `
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100dvh;
-            background: rgba(5, 8, 17, 0.94);
-            backdrop-filter: blur(10px);
-            display: flex; align-items: center; justify-content: center;
-            z-index: 999999; padding: 16px; box-sizing: border-box;
-        `;
-
+        modal.id = 'parentModal';
+        modal.className = 'modal';
         modal.innerHTML = `
-            <div style="
-                background: #141c2e;
-                border: 2px solid #00f3ff;
-                border-radius: 20px;
-                padding: 20px;
-                width: 100%;
-                max-width: 360px;
-                text-align: center;
-                color: #ffffff;
-                box-shadow: 0 0 30px rgba(0,243,255,0.35);
-                font-family: sans-serif;
-            ">
-                <h3 style="margin: 0 0 8px 0; color: #00f3ff; font-size: 1.2rem;">🔒 Настройка ключа ИИ</h3>
-                <p style="font-size: 0.82rem; color: #8899bb; margin-bottom: 12px;">Ключ Google Gemini (начинается на AQ...):</p>
+            <div class="modal-box">
+                <h3>🔒 Настройка ключа ИИ</h3>
+                <p class="modal-desc">Ключ Google Gemini (начинается на AQ...):</p>
                 
-                <input type="password" id="customApiKeyInput" style="
-                    width: 100%;
-                    padding: 12px;
-                    border-radius: 10px;
-                    border: 1px solid #00f3ff;
-                    background: #090e1a;
-                    color: #fff;
-                    font-size: 0.95rem;
-                    outline: none;
-                    box-sizing: border-box;
-                    margin-bottom: 10px;
-                " placeholder="Вставьте ключ AQ..." value="${userState.geminiKey || ''}" autocomplete="off" />
-
-                <div id="testResultBox" style="font-size: 0.85rem; min-height: 24px; margin-bottom: 10px;"></div>
-
-                <button id="customTestKeyBtn" style="
-                    width: 100%;
-                    padding: 10px;
-                    border-radius: 10px;
-                    border: 1px solid #00f3ff;
-                    background: #1f2a44;
-                    color: #00f3ff;
-                    font-weight: bold;
-                    font-size: 0.9rem;
-                    cursor: pointer;
-                    margin-bottom: 8px;
-                ">🧪 Проверить связь с Google</button>
-
-                <button id="customSaveKeyBtn" style="
-                    width: 100%;
-                    padding: 12px;
-                    border-radius: 12px;
-                    border: none;
-                    background: linear-gradient(90deg, #00f3ff, #0066ff);
-                    color: #050811;
-                    font-weight: bold;
-                    font-size: 1rem;
-                    cursor: pointer;
-                    margin-bottom: 8px;
-                ">💾 Сохранить ключ</button>
-
-                <button id="customCloseKeyBtn" style="
-                    background: none;
-                    border: none;
-                    color: #8899bb;
-                    font-size: 0.9rem;
-                    cursor: pointer;
-                    padding: 6px;
-                ">Закрыть ✖</button>
+                <input type="password" id="apiKeyInput" placeholder="Вставьте ключ AQ..." autocomplete="off" />
+                
+                <div id="testResultBox" class="modal-status"></div>
+                
+                <button id="testKeyBtn" class="action-btn btn-full btn-secondary">🧪 Проверить связь с Google</button>
+                <button id="saveKeyBtn" class="action-btn btn-full">💾 Сохранить ключ</button>
+                <button id="closeKeyBtn" class="btn-sub">Закрыть ✖</button>
             </div>
         `;
         document.body.appendChild(modal);
 
-        // Кнопка тестирования
-        document.getElementById('customTestKeyBtn').onclick = async () => {
-            const inputVal = document.getElementById('customApiKeyInput').value.trim();
+        // Кнопка тестирования связи
+        document.getElementById('testKeyBtn').onclick = async () => {
+            const inputVal = document.getElementById('apiKeyInput').value.trim();
             const box = document.getElementById('testResultBox');
             if (!inputVal) {
-                box.innerHTML = '<span style="color:#ff5555">Вставьте ключ в поле выше!</span>';
+                box.innerHTML = '<span class="status-error">⚠️ Вставьте ключ в поле!</span>';
                 return;
             }
-
-            box.innerHTML = '<span style="color:#ffd700">⏳ Проверяю связь с сервером Google...</span>';
-            const test = await callGeminiApi('Привет! Ответь одним словом: Работает', inputVal);
-
+            box.innerHTML = '<span class="status-wait">⏳ Проверяю связь с Google Gemini...</span>';
+            
+            const test = await callGeminiApi('Ответь одним словом: Работает', inputVal);
             if (test.ok) {
-                box.innerHTML = `<span style="color:#00ff66">✅ Связь отличная!<br>Модель: ${test.model}</span>`;
+                box.innerHTML = `<span class="status-success">✅ Связь отличная!<br>Модель: <b>${test.model}</b></span>`;
+                setEmotion('happy');
             } else {
-                box.innerHTML = `<span style="color:#ff4444">❌ Ошибка: ${test.error}</span>`;
+                let hint = '';
+                if (test.error.includes('User location')) {
+                    hint = '<span class="status-hint">💡 Нужен VPN (Google блокирует запросы из ряда стран).</span>';
+                } else if (test.error.includes('Quota') || test.error.includes('429')) {
+                    hint = '<span class="status-hint">💡 Лимит запросов в минуту. Подождите минуту.</span>';
+                }
+                box.innerHTML = `<span class="status-error">❌ ${test.error}</span>${hint}`;
+                setEmotion('virus');
             }
         };
 
         // Кнопка сохранения
-        document.getElementById('customSaveKeyBtn').onclick = () => {
-            const val = document.getElementById('customApiKeyInput').value.trim();
+        document.getElementById('saveKeyBtn').onclick = () => {
+            const val = document.getElementById('apiKeyInput').value.trim();
             userState.geminiKey = val;
             saveState();
-            modal.style.display = 'none';
-            speakRobot('Ключ сохранён! Теперь мы на связи.');
+            modal.classList.remove('show');
+            setEmotion('happy');
+            speakRobot('Ключ сохранён! Теперь мы на связи, Амирчик!');
         };
 
-        document.getElementById('customCloseKeyBtn').onclick = () => {
-            modal.style.display = 'none';
+        // Кнопка закрытия
+        document.getElementById('closeKeyBtn').onclick = () => {
+            modal.classList.remove('show');
+            setEmotion('normal');
         };
     }
 
-    const input = document.getElementById('customApiKeyInput');
+    const input = document.getElementById('apiKeyInput');
     if (input) input.value = userState.geminiKey || '';
     const resBox = document.getElementById('testResultBox');
     if (resBox) resBox.innerHTML = '';
-
-    modal.style.display = 'flex';
+    
+    modal.classList.add('show');
 }
 
+// Открытие настроек по клику на шестеренку
 document.addEventListener('click', (e) => {
-    const isGear = e.target && (
-        e.target.id === 'parentLockBtn' || 
-        e.target.id === 'parentBtn' || 
-        e.target.innerText.includes('⚙')
-    );
-    if (isGear) {
+    if (e.target && (e.target.id === 'settingsBtn' || e.target.innerText.includes('⚙'))) {
         e.preventDefault();
-        e.stopPropagation();
         openParentSettings();
     }
 });
 
-// 4. Озвучивание текста
+// ==========================================
+// 4. ОЗВУЧКА ТЕКСТА
+// ==========================================
 function speakRobot(text, onEnd) {
-    const dialogueText = document.getElementById('dialogueText');
-    if (dialogueText) dialogueText.innerText = text;
+    const bubble = document.querySelector('.dialog-bubble') || document.getElementById('dialogueText');
+    if (bubble) bubble.innerText = text;
 
     if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
@@ -196,23 +165,31 @@ function speakRobot(text, onEnd) {
     utter.rate = 1.05;
     utter.pitch = 1.35;
 
-    utter.onend = () => { if (onEnd) onEnd(); };
-    utter.onerror = () => { if (onEnd) onEnd(); };
+    utter.onend = () => {
+        setEmotion('normal');
+        if (onEnd) onEnd();
+    };
+    utter.onerror = () => {
+        setEmotion('normal');
+        if (onEnd) onEnd();
+    };
 
     window.speechSynthesis.speak(utter);
 }
 
-// 5. Микрофон
+// ==========================================
+// 5. МИКРОФОН (Голосовой ввод)
+// ==========================================
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
 let isListening = false;
 
 function startListening() {
-    const talkBtn = document.getElementById('talkBtn');
-    const dialogueText = document.getElementById('dialogueText');
+    const micBtn = document.querySelector('.btn-mic') || document.getElementById('talkBtn');
+    const bubble = document.querySelector('.dialog-bubble');
 
     if (!SpeechRec) {
-        speakRobot('Микрофон не поддерживается. Открой сайт в обычном Google Chrome!');
+        speakRobot('Микрофон работает в обычном браузере Google Chrome!');
         return;
     }
 
@@ -227,26 +204,28 @@ function startListening() {
 
     recognition.onstart = () => {
         isListening = true;
-        if (talkBtn) talkBtn.innerText = '🛑 Слушаю... (нажми стоп)';
-        if (dialogueText) dialogueText.innerHTML = '<i>Бип слушает тебя, Амирчик...</i>';
+        setEmotion('listen');
+        if (micBtn) micBtn.innerText = '🛑 Слушаю тебя...';
+        if (bubble) bubble.innerHTML = '<i>Бип слушает... Говори, Амирчик!</i>';
     };
 
     recognition.onerror = (e) => {
         isListening = false;
-        if (talkBtn) talkBtn.innerText = '🎤 Секретный разговор с Бипом';
+        setEmotion('normal');
+        if (micBtn) micBtn.innerText = '🎤 Секретный разговор';
         if (e.error === 'no-speech') {
-            speakRobot('Я не расслышал, повтори ещё раз погромче!');
+            speakRobot('Я не расслышал, повтори ещё разок погромче!');
         }
     };
 
     recognition.onend = () => {
         isListening = false;
-        if (talkBtn) talkBtn.innerText = '🎤 Секретный разговор с Бипом';
+        if (micBtn) micBtn.innerText = '🎤 Секретный разговор';
     };
 
     recognition.onresult = (e) => {
         const text = e.results[0][0].transcript;
-        if (dialogueText) dialogueText.innerHTML = `👂 <b>"${text}"</b>`;
+        if (bubble) bubble.innerHTML = `👂 <b>"${text}"</b>`;
         handleChildSpeech(text);
     };
 
@@ -258,7 +237,7 @@ function startListening() {
 }
 
 document.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'talkBtn') {
+    if (e.target && (e.target.classList.contains('btn-mic') || e.target.id === 'talkBtn')) {
         if (isListening) {
             if (recognition) recognition.stop();
             return;
@@ -267,31 +246,35 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// 6. Фильтр слов
+// ==========================================
+// 6. ФИЛЬТР СЛОВ-ВИРУСОВ
+// ==========================================
 const badWords = /(дурак|дебил|придурок|тупой|идиот|жопа|блин|какашка|сволоч|чмо|сука|нах|хер|пизд|ебат|мат)/i;
 
 function handleChildSpeech(text) {
     if (badWords.test(text)) {
+        setEmotion('virus');
         speakRobot('Ой-ой! Мои радары поймали ржавое слово-вирус! Скорее скажи вместо него: «Тысяча комет!»');
         return;
     }
     queryGemini(text);
 }
 
-// 7. Функция вызова Google Gemini AI (без ?key=, только чистый x-goog-api-key)
+// ==========================================
+// 7. ЗАПРОС К GOOGLE GEMINI AI
+// ==========================================
 const SYSTEM_PROMPT = `
 Ты — Бип, добрый и веселый космический робот-друг для мальчика Амира (родился 30 ноября 2020 года, ему 6 лет).
 ГЛАВНЫЕ ПРАВИЛА:
 1. КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО упоминать маму (у мальчика умерла мама). Никогда не произноси слово "мама".
 2. Восхищайся тем, какой Амир храбрый защитник и помощник для своей любимой бабули и сестренки.
-3. Отвечай кратко: 1-2 простых предложения, тепло, с космическим юмором.
+3. Отвечай кратко: 1-2 простых предложения, тепло, с космическим детским юмором.
 `;
 
 const CANDIDATE_MODELS = [
-    'gemini-1.5-flash',
-    'gemini-1.5-flash-latest',
     'gemini-2.0-flash',
-    'gemini-2.0-flash-exp'
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-8b'
 ];
 
 async function callGeminiApi(promptText, apiKey) {
@@ -304,8 +287,8 @@ async function callGeminiApi(promptText, apiKey) {
 
     for (const model of CANDIDATE_MODELS) {
         try {
-            // ВАЖНО: В адресе НЕТ ?key=, чтобы Google не отклонял ключ формата AQ.
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+            // Передаем ключ и в URL (?key=), и в x-goog-api-key для совместимости с AQ...
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`;
             const response = await fetch(url, {
                 method: 'POST',
                 headers: {
@@ -319,7 +302,7 @@ async function callGeminiApi(promptText, apiKey) {
                     }],
                     generationConfig: {
                         temperature: 0.7,
-                        maxOutputTokens: 100
+                        maxOutputTokens: 120
                     }
                 })
             });
@@ -332,8 +315,7 @@ async function callGeminiApi(promptText, apiKey) {
                     return { ok: true, reply, model };
                 }
             } else {
-                lastError = data?.error?.message || `Код ${response.status}`;
-                // Если ключ недействителен, сразу возвращаем ошибку
+                lastError = data?.error?.message || `Код ошибки: ${response.status}`;
                 if (response.status === 400 || response.status === 403) {
                     return { ok: false, error: lastError };
                 }
@@ -343,62 +325,64 @@ async function callGeminiApi(promptText, apiKey) {
         }
     }
 
-    return { ok: false, error: lastError || 'Сервер не ответил' };
+    return { ok: false, error: lastError || 'Сервер не отвечает' };
 }
 
 async function queryGemini(userText) {
-    const dialogueText = document.getElementById('dialogueText');
+    const bubble = document.querySelector('.dialog-bubble');
     const apiKey = userState.geminiKey;
 
     if (!apiKey) {
-        speakRobot('Амир, нажми на шестерёнку в углу и введи ключ Gemini!');
+        speakRobot('Амир, нажми на шестерёнку наверху и введи секретный ключ!');
         openParentSettings();
         return;
     }
 
-    if (dialogueText) dialogueText.innerHTML = '⏳ <i>Бип связывается со спутником...</i>';
+    setEmotion('think');
+    if (bubble) bubble.innerHTML = '⏳ <i>Бип связывается со спутником...</i>';
 
     const result = await callGeminiApi(userText, apiKey);
-
     if (result.ok) {
+        setEmotion('happy');
         speakRobot(result.reply);
         userState.stars += 1;
         saveState();
     } else {
-        // На экран выводим ошибку, а вслух говорим детскую фразу
-        if (dialogueText) {
-            dialogueText.innerHTML = `⚠️ <small style="color:#ff7777">Ошибка связи: ${result.error}</small>`;
+        setEmotion('virus');
+        if (bubble) {
+            bubble.innerHTML = `⚠️ <small class="status-error">${result.error}</small>`;
         }
-        speakRobot('Ой, мой космический спутник потерял сигнал! Проверь ключик в настройках шестерёнки.');
+        speakRobot('Ой, мой космический спутник потерял сигнал! Проверь ключик в шестерёнке.');
     }
 }
 
-// 8. Кнопка «Начать Миссию»
+// ==========================================
+// 8. КНОПКА МИССИЙ И ИГРОВАЯ ЗОНА
+// ==========================================
 document.addEventListener('click', (e) => {
-    if (e.target && e.target.id === 'missionBtn') {
-        const gameZone = document.getElementById('gameZone');
-        if (!gameZone) return;
-
-        gameZone.classList.remove('hidden');
-        gameZone.innerHTML = '';
+    if (e.target && (e.target.classList.contains('btn-adventure') || e.target.id === 'missionBtn')) {
+        const gameArea = document.getElementById('gameArea');
+        if (!gameArea) return;
+        
+        gameArea.innerHTML = '';
 
         const qList = [
             {
                 q: 'Амирчик, с какой буквы начинается слово АРБУЗ? 🍉',
-                opts: ['Буква А', 'Буква Б', 'Буква М'],
+                opts: ['А', 'Б', 'М'],
                 c: 0,
-                win: 'Правильно! А — Арбуз! Держи звёздочку!'
+                win: 'Правильно! А — Арбуз! Держи звёздочку защитника!'
             },
             {
                 q: 'Сколько комет на радаре: 2 синих и 1 золотая? 🚀',
-                opts: ['2 кометы', '3 кометы', '4 кометы'],
+                opts: ['2', '3', '4'],
                 c: 1,
                 win: 'Ура! 2 плюс 1 будет ровно 3! Отличный счёт!'
             },
             {
-                q: 'Миссия защитника: Подойди прямо сейчас к бабуле или сестрёнке и крепко обними!',
+                q: 'Миссия героя: Подойди к бабуле или сестрёнке и крепко обними!',
                 btn: 'Я обнял! 🛡️',
-                win: 'Ты настоящий герой семьи, Амир! Защитник высшего класса!'
+                win: 'Ты настоящий защитник семьи, Амир! Самый лучший!'
             }
         ];
 
@@ -408,38 +392,39 @@ document.addEventListener('click', (e) => {
         if (m.opts) {
             m.opts.forEach((opt, idx) => {
                 const b = document.createElement('button');
-                b.className = 'btn secondary-btn';
-                b.style.margin = '4px 0';
+                b.className = 'game-btn';
                 b.innerText = opt;
                 b.onclick = () => {
                     if (idx === m.c) {
+                        setEmotion('happy');
                         speakRobot(m.win);
                         userState.stars += 2;
                         saveState();
-                        gameZone.classList.add('hidden');
+                        gameArea.innerHTML = '';
                     } else {
+                        setEmotion('virus');
                         speakRobot('Попробуй ещё разок!');
                     }
                 };
-                gameZone.appendChild(b);
+                gameArea.appendChild(b);
             });
         } else {
             const b = document.createElement('button');
-            b.className = 'btn primary-btn';
+            b.className = 'action-btn';
             b.innerText = m.btn;
             b.onclick = () => {
+                setEmotion('happy');
                 speakRobot(m.win);
                 userState.stars += 3;
                 saveState();
-                gameZone.classList.add('hidden');
+                gameArea.innerHTML = '';
             };
-            gameZone.appendChild(b);
+            gameArea.appendChild(b);
         }
     }
 });
 
 // Старт
 window.addEventListener('DOMContentLoaded', () => {
-    closeShipModal();
     updateUI();
 });
