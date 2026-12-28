@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bip-robot-v5'; 
+const CACHE_NAME = 'bip-robot-v6'; 
 
 const ASSETS = [
   './',
