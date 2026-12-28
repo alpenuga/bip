@@ -5,235 +5,156 @@
 }
 
 html, body {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
+  width: 100%; height: 100%; margin: 0; padding: 0;
   overflow: hidden;
 }
 
 body {
-  padding: env(safe-area-inset-top, 10px) 15px env(safe-area-inset-bottom, 12px) 15px;
+  padding: env(safe-area-inset-top, 8px) 15px env(safe-area-inset-bottom, 12px) 15px;
   background: #0f172a;
   color: #fff;
   font-family: 'Comic Sans MS', 'Arial', sans-serif;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  height: 100vh;
-  height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  height: 100vh; height: 100dvh;
 }
 
-/* Скрытая шестеренка */
-#settingsBtn {
-  position: absolute;
-  top: clamp(15px, 3vh, 35px);
-  right: 15px;
-  font-size: 22px;
-  opacity: 0.25;
+/* ВЕРХНЯЯ ИНФО-ПАНЕЛЬ */
+.top-bar {
+  width: 100%; max-width: 400px;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 0;
+}
+.badge {
+  background: #1e293b; border: 1px solid #334155;
+  padding: 6px 12px; border-radius: 20px;
+  font-size: 14px; font-weight: bold; color: #38bdf8;
   cursor: pointer;
-  padding: 10px;
-  z-index: 10;
+}
+.battery-badge { color: #10b981; }
+
+#settingsBtn {
+  font-size: 20px; opacity: 0.3; cursor: pointer; padding: 5px;
 }
 
-/* ГОЛОВА РОБОТА С АНИМАЦИЯМИ ТЕЛА */
+/* РОБОТ */
 .robot-screen {
   position: relative;
-  width: min(210px, 55vw);
-  height: min(135px, 20vh);
-  background: #000;
-  border: 5px solid #1e293b;
-  border-radius: 35px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
+  width: min(200px, 52vw); height: min(130px, 19vh);
+  background: #000; border: 5px solid #1e293b; border-radius: 35px;
+  display: flex; justify-content: center; align-items: center; gap: 20px;
   box-shadow: 0 0 25px rgba(14, 165, 233, 0.25), inset 0 0 15px rgba(14, 165, 233, 0.3);
-  margin-top: clamp(18px, 4vh, 40px);
-  flex-shrink: 0;
-  transition: transform 0.3s ease;
-  /* Плавное космическое парение в воздухе */
+  margin-top: 5px; flex-shrink: 0;
   animation: floatAnim 4s ease-in-out infinite;
+  transition: all 0.3s ease;
 }
 
-/* Движения тела робота */
 @keyframes floatAnim {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  50% { transform: translateY(-6px); }
 }
 
-.robot-screen.listen {
-  transform: rotate(6deg) scale(1.05) !important;
-  box-shadow: 0 0 35px rgba(14, 165, 233, 0.5);
-}
-
-.robot-screen.shake {
-  animation: shakeAnim 0.4s ease-in-out 3;
-}
+.robot-screen.listen { transform: rotate(6deg) scale(1.05) !important; }
+.robot-screen.shake { animation: shakeAnim 0.4s ease-in-out 3; }
 @keyframes shakeAnim {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-8px) rotate(-3deg); }
   75% { transform: translateX(8px) rotate(3deg); }
 }
 
-.robot-screen.jump {
-  animation: jumpAnim 0.5s ease-in-out 2;
-}
+.robot-screen.jump { animation: jumpAnim 0.5s ease-in-out 2; }
 @keyframes jumpAnim {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-16px) scale(1.08); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px) scale(1.06); }
 }
 
 /* ГЛАЗА */
 .eye {
-  width: 38px;
-  height: 58px;
-  background: #38bdf8;
-  border-radius: 20px;
-  box-shadow: 0 0 18px #38bdf8;
+  width: 36px; height: 56px; background: #38bdf8;
+  border-radius: 20px; box-shadow: 0 0 18px #38bdf8;
   transition: all 0.25s ease;
 }
+.eye.happy { height: 20px; border-radius: 20px 20px 0 0; transform: translateY(-8px); }
+.eye.blink { height: 4px; }
+.eye.think { height: 36px; border-radius: 50%; animation: scan 1s infinite alternate; }
+@keyframes scan { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+.eye.virus { background: #ef4444; box-shadow: 0 0 20px #ef4444; height: 24px; }
+.eye.sleep { height: 4px; background: #64748b; box-shadow: none; }
 
-/* Эмоции глаз */
-.eye.happy {
-  height: 22px;
-  border-radius: 20px 20px 0 0;
-  transform: translateY(-8px);
-}
-
-.eye.blink {
-  height: 4px;
-}
-
-.eye.think {
-  height: 38px;
-  border-radius: 50%;
-  animation: eyeScan 1s infinite alternate;
-}
-@keyframes eyeScan {
-  from { transform: translateX(-6px); }
-  to { transform: translateX(6px); }
-}
-
-.eye.curious-left {
-  height: 60px; width: 42px; border-radius: 50%;
-}
-.eye.curious-right {
-  height: 38px; width: 36px; border-radius: 16px;
-}
-
-.eye.virus {
-  background: #ef4444;
-  box-shadow: 0 0 22px #ef4444;
-  height: 26px;
-  transform: skewX(-10deg);
-}
-
-/* Светящиеся неоновые щечки */
 .cheek {
-  position: absolute;
-  bottom: 22px;
-  width: 14px;
-  height: 10px;
-  background: #f43f5e;
-  border-radius: 50%;
-  box-shadow: 0 0 12px #f43f5e;
-  opacity: 0;
-  transition: opacity 0.4s ease;
+  position: absolute; bottom: 20px; width: 14px; height: 10px;
+  background: #f43f5e; border-radius: 50%; box-shadow: 0 0 12px #f43f5e;
+  opacity: 0; transition: opacity 0.4s ease;
 }
-.cheek.left { left: 24px; }
-.cheek.right { right: 24px; }
+.cheek.left { left: 22px; } .cheek.right { right: 22px; }
 .cheek.show { opacity: 0.85; }
 
-/* Текстовый пузырь */
+/* ТЕКСТ РОБОТА */
 .dialog-bubble {
-  background: #1e293b;
-  border: 2px solid #38bdf8;
-  border-radius: 18px;
-  padding: 10px 14px;
-  width: 100%;
-  max-width: 380px;
-  font-size: 16px;
-  line-height: 1.35;
-  text-align: center;
-  min-height: 55px;
-  max-height: 18vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #f8fafc;
-  overflow-y: auto;
-  flex-shrink: 1;
+  background: #1e293b; border: 2px solid #38bdf8; border-radius: 18px;
+  padding: 10px 14px; width: 100%; max-width: 380px;
+  font-size: 16px; line-height: 1.35; text-align: center;
+  min-height: 55px; max-height: 18vh;
+  display: flex; align-items: center; justify-content: center;
+  color: #f8fafc; overflow-y: auto; flex-shrink: 1;
 }
 
-/* Игровая зона */
+/* ИГРОВАЯ ЗОНА */
 #gameArea {
-  width: 100%;
-  max-width: 360px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  min-height: 0;
-  flex-shrink: 0;
+  width: 100%; max-width: 380px;
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px;
+  min-height: 80px; flex-shrink: 0;
 }
 
-.letter-btn {
-  width: 65px; height: 65px;
-  font-size: 30px; font-weight: bold;
-  border-radius: 18px; border: none;
-  background: #3b82f6; color: white;
-  box-shadow: 0 4px 0 #1d4ed8; cursor: pointer;
+.game-btn {
+  padding: 14px 20px; font-size: 24px; font-weight: bold;
+  border-radius: 20px; border: none; background: #3b82f6; color: white;
+  box-shadow: 0 5px 0 #1d4ed8; cursor: pointer; min-width: 65px;
 }
-.letter-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d4ed8; }
+.game-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d4ed8; }
 
 .action-btn {
-  background: #10b981; color: white;
-  font-size: 17px; font-weight: bold;
-  padding: 12px 20px; border-radius: 25px; border: none;
+  background: #10b981; color: white; font-size: 17px; font-weight: bold;
+  padding: 12px 24px; border-radius: 25px; border: none;
   box-shadow: 0 4px 0 #047857; cursor: pointer;
 }
-.action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #047857; }
 
-/* Кнопки */
+/* ГЛАВНЫЕ КНОПКИ */
 .btn-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-  max-width: 380px;
-  margin-bottom: 5px;
-  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 10px;
+  width: 100%; max-width: 380px; margin-bottom: 5px; flex-shrink: 0;
 }
-
 .main-btn {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 15px; font-weight: bold;
-  padding: 12px 6px; border-radius: 16px; border: none;
-  color: white; cursor: pointer;
+  font-size: 18px; font-weight: bold; padding: 15px;
+  border-radius: 22px; border: none; color: white; cursor: pointer;
 }
-.main-btn:active { transform: scale(0.97); }
+.main-btn:active { transform: scale(0.98); }
+.btn-adventure {
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 5px 0 #5b21b6;
+}
+.btn-mic {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  box-shadow: 0 4px 0 #075985; font-size: 16px; padding: 12px;
+}
 
-.btn-mic { grid-column: span 2; background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 4px 0 #075985; font-size: 17px; padding: 13px; }
-.btn-quest { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 0 #b45309; }
-.btn-speech { background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 4px 0 #9d174d; }
-.btn-game { grid-column: span 2; background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 0 #5b21b6; }
-
-/* Настройки */
-#settingsModal {
+/* МОДАЛЬНЫЕ ОКНА */
+.modal {
   display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   background: rgba(0, 0, 0, 0.85); justify-content: center; align-items: center; z-index: 99;
 }
-.modal-box { background: #1e293b; padding: 20px; border-radius: 20px; width: 90%; max-width: 360px; }
-.modal-box input { width: 100%; padding: 10px; border-radius: 10px; border: none; margin: 8px 0 14px 0; font-size: 15px; }
-
-@media (orientation: landscape) and (max-height: 500px) {
-  body { padding: 5px 15px; }
-  .robot-screen { width: 120px; height: 75px; margin-top: 5px; border-radius: 20px; gap: 12px; }
-  .eye { width: 22px; height: 38px; border-radius: 12px; }
-  .dialog-bubble { font-size: 13px; min-height: 36px; padding: 6px 10px; margin: 4px 0; }
-  .main-btn { padding: 8px 4px; font-size: 13px; border-radius: 12px; }
-  .btn-mic { padding: 8px; font-size: 14px; }
-  #settingsBtn { top: 5px; right: 8px; font-size: 18px; }
+.modal-box {
+  background: #1e293b; padding: 22px; border-radius: 20px;
+  width: 90%; max-width: 360px;
 }
+.modal-box input {
+  width: 100%; padding: 10px; border-radius: 10px; border: none; margin: 8px 0 14px 0; font-size: 15px;
+}
+.btn-sub {
+  background: none; border: none; color: #94a3b8; width: 100%; margin-top: 10px; cursor: pointer; font-size: 14px;
+}
+
+/* Шкала прогресса звездолета */
+.ship-progress {
+  width: 100%; height: 18px; background: #0f172a; border-radius: 10px; overflow: hidden; margin: 15px 0;
+}
+.ship-bar { width: 0%; height: 100%; background: #38bdf8; transition: width 0.4s ease; }
