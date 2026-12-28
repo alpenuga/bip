@@ -9,7 +9,7 @@ html, body {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden; /* Запрещаем любую прокрутку страницы */
+  overflow: hidden;
 }
 
 body {
@@ -20,16 +20,16 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between; /* Равномерно распределяет элементы от верха до низа */
-  height: 100vh;  /* Для старых браузеров */
-  height: 100dvh; /* Идеальная высота под мобильные экраны со шторками */
+  justify-content: space-between;
+  height: 100vh;
+  height: 100dvh;
 }
 
-/* Скрытая кнопка настроек для родителей */
+/* Скрытая шестеренка */
 #settingsBtn {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: clamp(15px, 3vh, 35px);
+  right: 15px;
   font-size: 22px;
   opacity: 0.25;
   cursor: pointer;
@@ -37,8 +37,9 @@ body {
   z-index: 10;
 }
 
-/* ГОЛОВА РОБОТА (Адаптивный размер) */
+/* ГОЛОВА РОБОТА С АНИМАЦИЯМИ ТЕЛА */
 .robot-screen {
+  position: relative;
   width: min(210px, 55vw);
   height: min(135px, 20vh);
   background: #000;
@@ -47,22 +48,54 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 22px;
+  gap: 20px;
   box-shadow: 0 0 25px rgba(14, 165, 233, 0.25), inset 0 0 15px rgba(14, 165, 233, 0.3);
-  margin-top: 5px;
+  margin-top: clamp(18px, 4vh, 40px);
   flex-shrink: 0;
+  transition: transform 0.3s ease;
+  /* Плавное космическое парение в воздухе */
+  animation: floatAnim 4s ease-in-out infinite;
 }
 
-/* Глаза */
+/* Движения тела робота */
+@keyframes floatAnim {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.robot-screen.listen {
+  transform: rotate(6deg) scale(1.05) !important;
+  box-shadow: 0 0 35px rgba(14, 165, 233, 0.5);
+}
+
+.robot-screen.shake {
+  animation: shakeAnim 0.4s ease-in-out 3;
+}
+@keyframes shakeAnim {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px) rotate(-3deg); }
+  75% { transform: translateX(8px) rotate(3deg); }
+}
+
+.robot-screen.jump {
+  animation: jumpAnim 0.5s ease-in-out 2;
+}
+@keyframes jumpAnim {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-16px) scale(1.08); }
+}
+
+/* ГЛАЗА */
 .eye {
   width: 38px;
   height: 58px;
   background: #38bdf8;
   border-radius: 20px;
   box-shadow: 0 0 18px #38bdf8;
-  transition: all 0.2s;
+  transition: all 0.25s ease;
 }
 
+/* Эмоции глаз */
 .eye.happy {
   height: 22px;
   border-radius: 20px 20px 0 0;
@@ -73,12 +106,47 @@ body {
   height: 4px;
 }
 
-.eye.virus {
-  background: #ef4444;
-  box-shadow: 0 0 20px #ef4444;
+.eye.think {
+  height: 38px;
+  border-radius: 50%;
+  animation: eyeScan 1s infinite alternate;
+}
+@keyframes eyeScan {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
 }
 
-/* Облачко с текстом робота */
+.eye.curious-left {
+  height: 60px; width: 42px; border-radius: 50%;
+}
+.eye.curious-right {
+  height: 38px; width: 36px; border-radius: 16px;
+}
+
+.eye.virus {
+  background: #ef4444;
+  box-shadow: 0 0 22px #ef4444;
+  height: 26px;
+  transform: skewX(-10deg);
+}
+
+/* Светящиеся неоновые щечки */
+.cheek {
+  position: absolute;
+  bottom: 22px;
+  width: 14px;
+  height: 10px;
+  background: #f43f5e;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #f43f5e;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.cheek.left { left: 24px; }
+.cheek.right { right: 24px; }
+.cheek.show { opacity: 0.85; }
+
+/* Текстовый пузырь */
 .dialog-bubble {
   background: #1e293b;
   border: 2px solid #38bdf8;
@@ -99,7 +167,7 @@ body {
   flex-shrink: 1;
 }
 
-/* Интерактивная зона (буквы / квесты) */
+/* Игровая зона */
 #gameArea {
   width: 100%;
   max-width: 360px;
@@ -107,46 +175,28 @@ body {
   justify-content: center;
   align-items: center;
   gap: 10px;
-  min-height: 0; /* Не занимает места, пока пустая! */
+  min-height: 0;
   flex-shrink: 0;
 }
 
-/* Кнопки букв */
 .letter-btn {
-  width: 65px;
-  height: 65px;
-  font-size: 30px;
-  font-weight: bold;
-  border-radius: 18px;
-  border: none;
-  background: #3b82f6;
-  color: white;
-  box-shadow: 0 4px 0 #1d4ed8;
-  cursor: pointer;
+  width: 65px; height: 65px;
+  font-size: 30px; font-weight: bold;
+  border-radius: 18px; border: none;
+  background: #3b82f6; color: white;
+  box-shadow: 0 4px 0 #1d4ed8; cursor: pointer;
 }
-.letter-btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #1d4ed8;
-}
+.letter-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d4ed8; }
 
-/* Кнопка подтверждения квеста */
 .action-btn {
-  background: #10b981;
-  color: white;
-  font-size: 17px;
-  font-weight: bold;
-  padding: 12px 20px;
-  border-radius: 25px;
-  border: none;
-  box-shadow: 0 4px 0 #047857;
-  cursor: pointer;
+  background: #10b981; color: white;
+  font-size: 17px; font-weight: bold;
+  padding: 12px 20px; border-radius: 25px; border: none;
+  box-shadow: 0 4px 0 #047857; cursor: pointer;
 }
-.action-btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #047857;
-}
+.action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #047857; }
 
-/* Сетка главных кнопок управления */
+/* Кнопки */
 .btn-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -158,65 +208,32 @@ body {
 }
 
 .main-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: bold;
-  padding: 12px 6px;
-  border-radius: 16px;
-  border: none;
-  color: white;
-  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 15px; font-weight: bold;
+  padding: 12px 6px; border-radius: 16px; border: none;
+  color: white; cursor: pointer;
 }
-.main-btn:active {
-  transform: scale(0.97);
-}
+.main-btn:active { transform: scale(0.97); }
 
-.btn-mic {
-  grid-column: span 2;
-  background: linear-gradient(135deg, #0284c7, #0369a1);
-  box-shadow: 0 4px 0 #075985;
-  font-size: 17px;
-  padding: 13px;
-}
-.btn-quest {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  box-shadow: 0 4px 0 #b45309;
-}
-.btn-speech {
-  background: linear-gradient(135deg, #ec4899, #be185d);
-  box-shadow: 0 4px 0 #9d174d;
-}
-.btn-game {
-  grid-column: span 2;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 4px 0 #5b21b6;
-}
+.btn-mic { grid-column: span 2; background: linear-gradient(135deg, #0284c7, #0369a1); box-shadow: 0 4px 0 #075985; font-size: 17px; padding: 13px; }
+.btn-quest { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 0 #b45309; }
+.btn-speech { background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 4px 0 #9d174d; }
+.btn-game { grid-column: span 2; background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 0 #5b21b6; }
 
-/* Окно настроек */
+/* Настройки */
 #settingsModal {
-  display: none;
-  position: fixed;
-  top: 0; left: 0; width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.85);
-  justify-content: center;
-  align-items: center;
-  z-index: 99;
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.85); justify-content: center; align-items: center; z-index: 99;
 }
-.modal-box {
-  background: #1e293b;
-  padding: 20px;
-  border-radius: 20px;
-  width: 90%;
-  max-width: 360px;
-}
-.modal-box input {
-  width: 100%;
-  padding: 10px;
-  border-radius: 10px;
-  border: none;
-  margin: 8px 0 14px 0;
-  font-size: 15px;
+.modal-box { background: #1e293b; padding: 20px; border-radius: 20px; width: 90%; max-width: 360px; }
+.modal-box input { width: 100%; padding: 10px; border-radius: 10px; border: none; margin: 8px 0 14px 0; font-size: 15px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body { padding: 5px 15px; }
+  .robot-screen { width: 120px; height: 75px; margin-top: 5px; border-radius: 20px; gap: 12px; }
+  .eye { width: 22px; height: 38px; border-radius: 12px; }
+  .dialog-bubble { font-size: 13px; min-height: 36px; padding: 6px 10px; margin: 4px 0; }
+  .main-btn { padding: 8px 4px; font-size: 13px; border-radius: 12px; }
+  .btn-mic { padding: 8px; font-size: 14px; }
+  #settingsBtn { top: 5px; right: 8px; font-size: 18px; }
 }
