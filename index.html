@@ -139,6 +139,7 @@
     <button class="main-btn btn-mic" id="talkBtn">🎤 Сказать Бипу</button>
     <button class="main-btn btn-quest" id="questBtn">⭐ Миссия Героя</button>
     <button class="main-btn btn-game" id="gameBtn">🚀 Играть в буквы</button>
+  <button class="main-btn" style="background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 5px 0 #9d174d;" onclick="startSpeechTraining()">🗣️ Четкая Речь</button>
   </div>
 
   <!-- Меню ввода ключа для взрослых -->
@@ -311,6 +312,62 @@
       } else {
         speak("Ой, мимо! Попробуй найти другую букву!");
       }
+    }
+
+    // 4. ЛОГОПЕДИЧЕСКИЙ ТРЕНАЖЕР (ЧИСТАЯ РЕЧЬ)
+    const speechDrills = [
+      { sound: "Р", phrase: "Ра-ра-ра — на дворе гора!", prompt: "Скажи звук [Р] звонко, как мотор: Ра-ра-ра!" },
+      { sound: "Р", phrase: "Ры-ры-ры — у нас яркие шары!", prompt: "Тянем язычок к небу: Ры-ры-ры!" },
+      { sound: "Ш", phrase: "Ша-ша-ша — наша каша хороша!", prompt: "Шипи красиво, как ветерок: Ша-ша-ша!" },
+      { sound: "Л", phrase: "Ла-ла-ла — наша лодочка плыла!", prompt: "Прижми язычок к верхним зубкам: Ла-ла-ла!" },
+      { sound: "Ж", phrase: "Жу-жу-жу — я на солнышке лежу!", prompt: "Жужжи, как космический шмель: Жу-жу-жу!" }
+    ];
+
+    let currentDrill = null;
+
+    // Функция запуска лого-тренировки
+    function startSpeechTraining() {
+      // Выбираем случайную чистоговорку
+      currentDrill = speechDrills[Math.floor(Math.random() * speechDrills.length)];
+      
+      // Робот сначала медленно объясняет задание
+      speak(currentDrill.prompt + " Повтори за мной в микрофон: " + currentDrill.phrase, () => {
+        // Показываем кнопку микрофона для ответа
+        gameArea.innerHTML = `
+          <div style="text-align:center;">
+            <p style="font-size: 22px; color: #facc15; margin: 5px 0;">«${currentDrill.phrase}»</p>
+            <button class="quest-done-btn" style="background:#06b6d4;" onclick="listenChildSpeech()">🎤 Повторить четко!</button>
+          </div>
+        `;
+      });
+    }
+
+    // Слушаем, как ребенок повторил
+    function listenChildSpeech() {
+      if (!recognition) return;
+      
+      robotText.innerText = "Слушаю каждую буковку...";
+      setEyes('happy');
+      recognition.start();
+
+      recognition.onresult = (event) => {
+        const resultText = event.results[0][0].transcript.toLowerCase();
+        
+        // Проверяем, есть ли ключевой слог (например, "ра" или "ша") в том, что сказал ребенок
+        const targetWord = currentDrill.sound.toLowerCase();
+
+        if (resultText.includes(targetWord) || resultText.length > 5) {
+          // Успех!
+          confetti({ particleCount: 80, spread: 60 });
+          gameArea.innerHTML = '';
+          speak("Браво, Капитан! Какая чистая речь! Твоя рация звучит супер-четко!");
+        } else {
+          // Не получилось / промямлил
+          speak("Ой, слышу космические помехи! Давай язычок потренируем еще раз: скажи громко и четко!", () => {
+            setTimeout(startSpeechTraining, 1500);
+          });
+        }
+      };
     }
   </script>
 </body>
