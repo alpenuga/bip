@@ -1,12 +1,12 @@
 // ==========================================
-// СОСТОЯНИЕ АМИРА (Адаптивный профиль)
+// СОСТОЯНИЕ АМИРА (Прогресс и настройки)
 // ==========================================
 let apiKey = localStorage.getItem('gemini_api_key') || '';
 let userState = JSON.parse(localStorage.getItem('amir_state')) || {
   level: 1,           // 1: Буквы + счет 1-5; 2: Слоги + счет до 10; 3: Слова + арифметика; 4: Английский
-  stars: 0,           // Звезды на ремонт корабля
-  streak: 0,          // Подряд правильных ответов для повышения уровня
-  battery: 100,       // Заряд энергии Бипа (%)
+  stars: 0,
+  streak: 0,
+  battery: 100,
   lastSession: Date.now()
 };
 
@@ -33,7 +33,7 @@ const eyeR = document.getElementById('eyeRight');
 const cheeks = document.querySelectorAll('.cheek');
 
 // ==========================================
-// ЗВУКОВОЙ ДВИЖОК РОБОТА
+// ЗВУКОВОЙ ДВИЖОК РОБОТА (Web Audio API)
 // ==========================================
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
@@ -106,7 +106,7 @@ function speak(text, callback) {
 }
 
 // ==========================================
-// ГЕНЕРАТОР ЗАДАНИЙ (АДАПТИВНЫЙ УЧИТЕЛЬ)
+// БОЛЬШАЯ ОБРАЗОВАТЕЛЬНАЯ БАЗА
 // ==========================================
 const database = {
   letters: ['А', 'Б', 'О', 'У', 'М', 'К', 'И', 'С'],
@@ -126,44 +126,167 @@ const database = {
     "Секретная миссия! Найди бабулю, крепко обними её и скажи: «Бабуля, ты самая лучшая!»",
     "Приказ Капитана: отнеси 3 игрушки на их космическую станцию!",
     "Задание защитника: рассмеши сестренку или покажи ей забавную рожицу!"
+  ],
+  // 1. Фонематический слух (Угадай первую букву слова)
+  phonics: [
+    { word: "АРБУЗ", emoji: "🍉", sound: "А" },
+    { word: "КОТ", emoji: "🐱", sound: "К" },
+    { word: "ОБЛАКО", emoji: "☁️", sound: "О" },
+    { word: "БАНАН", emoji: "🍌", sound: "Б" },
+    { word: "МАШИНА", emoji: "🚗", sound: "М" }
+  ],
+  // 2. Логика (Четвертый лишний)
+  logic: [
+    { items: ["🍎", "🍌", "🍇", "🥕"], odd: "🥕", hint: "Морковь — это овощ, а остальное — фрукты!" },
+    { items: ["🚗", "✈️", "🚀", "🐶"], odd: "🐶", hint: "Собака — живое животное, а остальное — транспорт!" },
+    { items: ["🐱", "🐻", "🦁", "⚽"], odd: "⚽", hint: "Мячик — игрушка, а остальные — звери!" }
+  ],
+  // 3. Безопасность и Мир
+  world: [
+    { q: "Загорелся КРАСНЫЙ сигнал светофора 🔴! Что делает Капитан?", choices: ["СТОИТ 🛑", "БЕЖИТ 🏃"], correct: "СТОИТ 🛑" },
+    { q: "На небе светит Луна и сияют звезды 🌙. Что делают космонавты?", choices: ["СПЯТ 😴", "КРИЧАТ 📢"], correct: "СПЯТ 😴" },
+    { q: "Покажи стрелочку, которая смотрит НАПРАВО 👉", choices: ["👈", "👉"], correct: "👉" }
   ]
 };
 
-// Главная кнопка "Начать Миссию"
+// ==========================================
+// ГЛАВНЫЙ ЦЕНТР УПРАВЛЕНИЯ МИССИЯМИ
+// ==========================================
 document.getElementById('adventureBtn').onclick = nextMission;
 
 function nextMission() {
-  // Проверка заряда батареи
   if (userState.battery <= 0) {
     setMood('sleep');
     speak("Капитан Амир, мои батареи разрядились! Мне нужно поспать на зарядке. А ты пока помоги бабуле или отдохни!");
     return;
   }
 
-  // Расходуем 4% батареи за миссию
+  // Тратим 4% батареи за миссию
   userState.battery = Math.max(0, userState.battery - 4);
   saveState();
 
   playSfx('listen');
   gameArea.innerHTML = '';
 
-  // Случайный выбор: Обучение (75%) или Квест/Логопедия (25%)
+  // Сбалансированный выбор направления:
   const roll = Math.random();
-  if (roll < 0.15) {
-    runRealQuest();
-  } else if (roll < 0.3) {
-    runSpeechDrill();
+
+  if (roll < 0.12) {
+    runEmotionCheck();     // Эмоциональный термометр
+  } else if (roll < 0.24) {
+    runPhonicsTask();      // Фонематический слух
+  } else if (roll < 0.36) {
+    runLogicTask();        // Логика "Четвертый лишний"
+  } else if (roll < 0.46) {
+    runWorldSafetyTask();  // Окружающий мир и безопасность
+  } else if (roll < 0.56) {
+    runMotorRoute();       // Пальчиковый маршрут (моторика)
+  } else if (roll < 0.68) {
+    runRealQuest();        // Забота о семье (бабуля / сестра)
+  } else if (roll < 0.78) {
+    runSpeechDrill();      // Логопедия
   } else {
-    runLearningTask();
+    runLearningTask();     // Буквы, счет, слоги
   }
 }
 
-// 1. Учебные миссии по уровню Амира
+// 1. Эмоциональный термометр
+function runEmotionCheck() {
+  speak("Капитан Амир, как твое настроение в каюте прямо сейчас?", () => {
+    gameArea.innerHTML = `
+      <button class="game-btn" onclick="handleEmotion('happy')">😃 Веселое</button>
+      <button class="game-btn" onclick="handleEmotion('angry')">😠 Сердитое</button>
+      <button class="game-btn" onclick="handleEmotion('tired')">🥺 Устал</button>
+    `;
+  });
+}
+
+function handleEmotion(mood) {
+  gameArea.innerHTML = '';
+  if (mood === 'angry') {
+    playSfx('virus'); setMood('virus');
+    speak("Ого, вулкан злости проснулся! Давай крепко сожмем кулачки... а теперь сильно выдохнем и сдуем тучку: Фу-у-ух! Полегчало? Настоящие рыцари управляют гневом!");
+  } else if (mood === 'tired') {
+    speak("Понимаю, Капитан! Отдохни немного, обними бабулю или просто полежи — героям тоже нужен отдых!");
+  } else {
+    playSfx('success'); setMood('happy');
+    userState.stars += 1; saveState();
+    speak("Отлично! С боевым настроением летим навстречу космическим звездам!");
+  }
+}
+
+// 2. Фонематический слух
+function runPhonicsTask() {
+  const item = database.phonics[Math.floor(Math.random() * database.phonics.length)];
+  const choices = makeChoices(item.sound, database.letters);
+  speak(`Слушай внимательно: ${item.emoji} ${item.word}! С какого звука начинается это слово?`, () => {
+    renderButtons(choices, item.sound, `Верно! Слово ${item.word} начинается со звука ${item.sound}!`);
+  });
+}
+
+// 3. Логика: Четвертый лишний
+function runLogicTask() {
+  const puzzle = database.logic[Math.floor(Math.random() * database.logic.length)];
+  speak("Радар нашел странный предмет! Капитан, что здесь лишнее?", () => {
+    gameArea.innerHTML = puzzle.items.map(item => 
+      `<button class="game-btn" style="font-size:32px; padding:10px 16px;" onclick="checkLogicAnswer('${item}', '${puzzle.odd}', '${puzzle.hint}')">${item}</button>`
+    ).join('');
+  });
+}
+
+function checkLogicAnswer(selected, correct, hint) {
+  if (selected === correct) {
+    playSfx('success'); setMood('happy'); confetti({ particleCount: 70, spread: 60 });
+    userState.stars += 2; saveState(); gameArea.innerHTML = '';
+    speak("Браво, Капитан! Точно в цель! " + hint);
+  } else {
+    playSfx('virus'); setMood('virus');
+    speak("Хм, подумай еще раз: какой предмет отличается от остальных?");
+  }
+}
+
+// 4. Окружающий мир и безопасность
+function runWorldSafetyTask() {
+  const w = database.world[Math.floor(Math.random() * database.world.length)];
+  speak(w.q, () => {
+    renderButtons(w.choices, w.correct, "Точно! Это правило безопасности космонавтов!");
+  });
+}
+
+// 5. Моторика: Звездный маршрут
+let motorStep = 1;
+function runMotorRoute() {
+  motorStep = 1;
+  speak("Капитан, проведи пальчиком по космическим маячкам по порядку: 1, потом 2, потом 3!", () => {
+    renderMotorButtons();
+  });
+}
+
+function renderMotorButtons() {
+  gameArea.innerHTML = [1, 2, 3].map(num => `
+    <button id="motorBtn${num}" class="game-btn" style="width:65px; height:65px; ${num < motorStep ? 'background:#10b981;' : ''}" onclick="touchMotorStep(${num})">${num} ⭐</button>
+  `).join('');
+}
+
+function touchMotorStep(step) {
+  if (step === motorStep) {
+    playSfx('listen');
+    motorStep++;
+    if (motorStep > 3) {
+      playSfx('success'); setMood('happy'); confetti({ particleCount: 70 });
+      userState.stars += 1; saveState(); gameArea.innerHTML = '';
+      speak("Отличная моторика! Маршрут проложен пальчиком на 100%!");
+    } else {
+      renderMotorButtons();
+    }
+  }
+}
+
+// 6. Базовые учебные миссии
 function runLearningTask() {
   const lvl = userState.level;
 
   if (lvl === 1) {
-    // УРОВЕНЬ 1: Буквы ИЛИ Счет предметов (1-5)
     if (Math.random() > 0.5) {
       const target = database.letters[Math.floor(Math.random() * database.letters.length)];
       const choices = makeChoices(target, database.letters);
@@ -180,7 +303,6 @@ function runLearningTask() {
     }
   } 
   else if (lvl === 2) {
-    // УРОВЕНЬ 2: Слоги ИЛИ Счет до 10
     if (Math.random() > 0.5) {
       const target = database.syllables[Math.floor(Math.random() * database.syllables.length)];
       const choices = makeChoices(target, database.syllables);
@@ -189,16 +311,13 @@ function runLearningTask() {
       });
     } else {
       const a = Math.floor(Math.random() * 4) + 1;
-      const b = 1;
-      const ans = a + b;
-      const choices = makeChoices(ans, [2, 3, 4, 5, 6]);
-      speak(`Было ${a} ракеты, прилетела еще ${b}. Сколько стало?`, () => {
-        renderButtons(choices, ans, "Верно сосчитал!");
+      const choices = makeChoices(a + 1, [2, 3, 4, 5, 6]);
+      speak(`Было ${a} ракеты, прилетела еще 1. Сколько стало?`, () => {
+        renderButtons(choices, a + 1, "Верно сосчитал!");
       });
     }
   }
   else if (lvl === 3) {
-    // УРОВЕНЬ 3: Слова
     const target = database.words[Math.floor(Math.random() * database.words.length)];
     const choices = makeChoices(target, database.words);
     speak(`Прочитай секретное слово: ${target}!`, () => {
@@ -206,17 +325,16 @@ function runLearningTask() {
     });
   }
   else {
-    // УРОВЕНЬ 4: Английский язык
     const item = database.english[Math.floor(Math.random() * database.english.length)];
     const choices = makeChoices(item.word, database.english.map(e => e.word));
-    speak(`Как на языке пришельцев сказать: ${item.ru}? Это ${item.word}!`, () => {
-      renderButtons(choices, item.word, "Awesome! По-английски чисто!");
+    speak(`Как по-английски сказать: ${item.ru}? Это ${item.word}!`, () => {
+      renderButtons(choices, item.word, "Awesome! Чистый английский!");
     });
   }
 }
 
 function makeChoices(correct, pool) {
-  const others = pool.filter(x => x !== correct).sort(() => 0.5 - Math.random()).slice(0, 2);
+  const others = pool.filter(x => String(x) !== String(correct)).sort(() => 0.5 - Math.random()).slice(0, 2);
   return [correct, ...others].sort(() => 0.5 - Math.random());
 }
 
@@ -228,32 +346,23 @@ function renderButtons(choices, correct, winMsg) {
 
 function checkAnswer(selected, correct, winMsg) {
   if (String(selected) === String(correct)) {
-    playSfx('success');
-    setMood('happy');
-    confetti({ particleCount: 70, spread: 60 });
-    userState.stars += 1;
-    userState.streak += 1;
+    playSfx('success'); setMood('happy'); confetti({ particleCount: 70, spread: 60 });
+    userState.stars += 1; userState.streak += 1;
 
-    // Автоматическое повышение ранга за 6 правильных ответов подряд!
     if (userState.streak >= 6 && userState.level < 4) {
-      userState.level += 1;
-      userState.streak = 0;
-      saveState();
-      speak(`УРА! Капитан Амир повысил свой ранг до ${userState.level}! Открыты новые космические знания!`);
+      userState.level += 1; userState.streak = 0; saveState();
+      speak(`УРА! Капитан Амир повысил свой ранг до ${userState.level}! Новые знания открыты!`);
       return;
     }
     saveState();
     speak(winMsg + " Держи звезду в награду!");
   } else {
-    playSfx('virus');
-    setMood('virus');
-    userState.streak = 0;
-    saveState();
+    playSfx('virus'); setMood('virus'); userState.streak = 0; saveState();
     speak("Мимо! Попробуй еще разок, Капитан!");
   }
 }
 
-// 2. Квесты
+// 7. Квесты Семьи
 function runRealQuest() {
   const q = database.quests[Math.floor(Math.random() * database.quests.length)];
   speak(q, () => {
@@ -261,15 +370,12 @@ function runRealQuest() {
   });
 }
 function finishQuest() {
-  playSfx('success'); setMood('happy');
-  confetti({ particleCount: 90, spread: 70 });
-  userState.stars += 2;
-  saveState();
-  gameArea.innerHTML = '';
-  speak("Настоящий защитник семьи! Бабуля и сестренка тобой гордятся!");
+  playSfx('success'); setMood('happy'); confetti({ particleCount: 90, spread: 70 });
+  userState.stars += 2; saveState(); gameArea.innerHTML = '';
+  speak("Настоящий защитник дома! Бабуля и сестренка тобой гордятся!");
 }
 
-// 3. Логопедия
+// 8. Логопедия
 function runSpeechDrill() {
   const d = database.speech[Math.floor(Math.random() * database.speech.length)];
   speak(d.prompt + " Повтори: " + d.phrase, () => {
@@ -285,10 +391,8 @@ function testSpeech(target) {
   recognition.onresult = (e) => {
     const text = e.results[0][0].transcript.toLowerCase();
     if (text.includes(target) || text.length > 5) {
-      playSfx('success'); setMood('happy');
-      confetti({ particleCount: 70, spread: 60 });
-      userState.stars += 1; saveState();
-      gameArea.innerHTML = '';
+      playSfx('success'); setMood('happy'); confetti({ particleCount: 70, spread: 60 });
+      userState.stars += 1; saveState(); gameArea.innerHTML = '';
       speak("Рация звучит кристально чисто! Какая четкая речь!");
     } else {
       playSfx('virus'); setMood('virus');
@@ -298,7 +402,7 @@ function testSpeech(target) {
 }
 
 // ==========================================
-// ДИАЛОГ С ИИ (С учетом уровня и ранга Амира)
+// ДИАЛОГ С ИИ
 // ==========================================
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = SpeechRecognition ? new SpeechRecognition() : null;
@@ -324,7 +428,7 @@ if (recognition) {
 КОНТЕКСТ: Амир сейчас на Ранге ${userState.level} обучения, собрал ${userState.stars} звезд.
 СЕМЬЯ: У Амира любимая БАБУЛЯ и СЕСТРЕНКА. НИКОГДА не упоминай маму! Амир — рыцарь и защитник дома.
 ПЛОХИЕ СЛОВА: Если говорит мат/грубости — не ругай, назови это "ржавым вирусом" и предложи космическую замену ("Тысяча комет!").
-ДЛИНА: 1-2 коротких предложения, по-детски восторженно.
+ДЛИНА: 1-2 коротких простых предложения, по-детски восторженно.
 Амир сказал: "${text}"`;
 
     try {
@@ -347,7 +451,7 @@ if (recognition) {
   };
 }
 
-// Ремонт Корабля
+// Ремонт Звездолета
 document.getElementById('shipBtn').onclick = () => {
   const percent = Math.min(100, (userState.stars / 30) * 100);
   document.getElementById('shipBar').style.width = percent + '%';
@@ -380,7 +484,7 @@ function resetBattery() {
 }
 function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
 
-// Инициализация при загрузке
+// Инициализация при старте
 window.addEventListener('load', () => {
   updateUI();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
