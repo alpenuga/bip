@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bip-amir-v16';
+const CACHE_NAME = 'bip-amir-v17';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
