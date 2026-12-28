@@ -3,372 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Робот Бип — Твой лучший друг</title>
-  <!-- Библиотека для праздничного салюта (конфетти) -->
+  <title>Бип — друг Капитана Амира</title>
+
+  <!-- PWA настройки -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Стили -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Библиотека салюта -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <style>
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0; padding: 15px;
-      background: #131722;
-      color: #fff;
-      font-family: 'Comic Sans MS', 'Arial', sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    /* Секретная кнопка настроек для взрослых */
-    #settingsBtn {
-      position: absolute; top: 15px; right: 15px;
-      font-size: 24px; opacity: 0.2; cursor: pointer; padding: 10px;
-    }
-
-    /* ГОЛОВА И ЭКРАН РОБОТА */
-    .robot-screen {
-      width: 240px; height: 160px;
-      background: #000;
-      border: 6px solid #2a3b5c;
-      border-radius: 35px;
-      display: flex; justify-content: center; align-items: center; gap: 30px;
-      box-shadow: 0 0 25px rgba(0, 229, 255, 0.2), inset 0 0 15px rgba(0, 229, 255, 0.3);
-      margin-top: 20px;
-      transition: all 0.3s;
-    }
-
-    /* Глаза робота */
-    .eye {
-      width: 45px; height: 65px;
-      background: #00e5ff;
-      border-radius: 25px;
-      box-shadow: 0 0 20px #00e5ff;
-      transition: all 0.2s;
-    }
-
-    /* Эмоции глаз */
-    .eye.happy { height: 25px; border-radius: 25px 25px 0 0; transform: translateY(-10px); }
-    .eye.blink { height: 4px; }
-    .eye.virus { background: #ff1744; box-shadow: 0 0 20px #ff1744; }
-
-    /* Облачко с текстом робота */
-    .dialog-bubble {
-      background: #1e293b;
-      border: 2px solid #38bdf8;
-      border-radius: 20px;
-      padding: 15px 20px;
-      margin: 15px 0;
-      width: 90%; max-width: 400px;
-      font-size: 19px; line-height: 1.4;
-      text-align: center;
-      min-height: 70px;
-      display: flex; align-items: center; justify-content: center;
-      color: #f1f5f9;
-    }
-
-    /* Игровая зона (буквы или квесты) */
-    #gameArea {
-      width: 100%; max-width: 400px;
-      min-height: 90px;
-      display: flex; justify-content: center; align-items: center; gap: 15px;
-    }
-
-    .letter-btn {
-      width: 75px; height: 75px;
-      font-size: 36px; font-weight: bold;
-      border-radius: 20px; border: none;
-      background: #3b82f6; color: white;
-      box-shadow: 0 6px 0 #1d4ed8;
-      cursor: pointer;
-    }
-    .letter-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #1d4ed8; }
-
-    .quest-done-btn {
-      background: #10b981; color: white;
-      font-size: 20px; font-weight: bold;
-      padding: 15px 25px; border-radius: 30px; border: none;
-      box-shadow: 0 6px 0 #047857; cursor: pointer;
-    }
-    .quest-done-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #047857; }
-
-    /* ПАНЕЛЬ ГЛАВНЫХ КНОПОК */
-    .btn-grid {
-      display: flex; flex-direction: column; gap: 12px;
-      width: 100%; max-width: 360px; margin-bottom: 10px;
-    }
-
-    .main-btn {
-      display: flex; align-items: center; justify-content: center; gap: 12px;
-      font-size: 20px; font-weight: bold;
-      padding: 16px; border-radius: 25px; border: none;
-      color: white; cursor: pointer; transition: transform 0.1s;
-    }
-    .main-btn:active { transform: scale(0.97); }
-
-    .btn-mic { background: linear-gradient(135deg, #06b6d4, #0284c7); box-shadow: 0 5px 0 #0369a1; }
-    .btn-quest { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 5px 0 #b45309; }
-    .btn-game { background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 5px 0 #5b21b6; }
-
-    /* Настройки (Модалка) */
-    #settingsModal {
-      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 99;
-    }
-    .modal-box { background: #1e293b; padding: 25px; border-radius: 20px; width: 85%; max-width: 380px; text-align: center; }
-    .modal-box input { width: 100%; padding: 12px; border-radius: 10px; border: none; margin: 15px 0; font-size: 16px; }
-  </style>
 </head>
 <body>
 
-  <!-- Скрытая шестеренка (удерживать 3 секунды) -->
+  <!-- Скрытые настройки (удерживать 3 сек) -->
   <div id="settingsBtn" title="Настройки">⚙️</div>
 
   <!-- Голова робота -->
-  <div class="robot-screen" id="robotScreen">
+  <div class="robot-screen">
     <div class="eye" id="eyeLeft"></div>
     <div class="eye" id="eyeRight"></div>
   </div>
 
-  <!-- Голосовой пузырь робота -->
-  <div class="dialog-bubble" id="robotText">Привет, Капитан! Я твой робот Бип. Давай играть!</div>
+  <!-- Текст речи робота -->
+  <div class="dialog-bubble" id="robotText">Привет, Капитан Амир! Я твой робот Бип. Готов к приключениям!</div>
 
-  <!-- Динамическая зона: Буквы или Задания -->
+  <!-- Интерактивная зона -->
   <div id="gameArea"></div>
 
-  <!-- 3 Главные кнопки -->
+  <!-- Кнопки управления -->
   <div class="btn-grid">
     <button class="main-btn btn-mic" id="talkBtn">🎤 Сказать Бипу</button>
     <button class="main-btn btn-quest" id="questBtn">⭐ Миссия Героя</button>
-    <button class="main-btn btn-game" id="gameBtn">🚀 Играть в буквы</button>
-  <button class="main-btn" style="background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 5px 0 #9d174d;" onclick="startSpeechTraining()">🗣️ Четкая Речь</button>
+    <button class="main-btn btn-speech" id="speechBtn">🗣️ Четкая Речь</button>
+    <button class="main-btn btn-game" id="gameBtn">🚀 Космические Буквы</button>
   </div>
 
-  <!-- Меню ввода ключа для взрослых -->
+  <!-- Окно настроек ключа для взрослых -->
   <div id="settingsModal">
     <div class="modal-box">
-      <h3>Настройки для семьи</h3>
-      <p style="font-size: 14px; opacity: 0.8;">Вставьте бесплатный ключ Google Gemini API:</p>
-      <input type="password" id="keyInput" placeholder="AIzaSy...">
-      <button class="main-btn btn-quest" style="width: 100%; padding: 10px;" onclick="saveApiKey()">Сохранить</button>
+      <h3 style="text-align: center; margin-top: 0;">Настройки для семьи</h3>
+      <label>Google Gemini API Key:</label>
+      <input type="password" id="keyInput" placeholder="Вставьте ключ сюда">
+      <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
+        🎂 День рождения Амира: <b>30 ноября 2020 г.</b> (сохранено)
+      </div>
+      <button class="action-btn" style="width: 100%;" onclick="saveSettings()">Сохранить</button>
+      <button style="background:none; border:none; color:#94a3b8; width:100%; margin-top:10px; cursor:pointer;" onclick="closeSettings()">Закрыть</button>
     </div>
   </div>
 
-  <script>
-    // Хранение ключа
-    let apiKey = localStorage.getItem('gemini_api_key') || '';
-    const robotText = document.getElementById('robotText');
-    const gameArea = document.getElementById('gameArea');
-    const eyeL = document.getElementById('eyeLeft');
-    const eyeR = document.getElementById('eyeRight');
-
-    // Базовые квесты заботы и дисциплины
-    const heroQuests = [
-      "Секретная миссия! Найди бабулю, крепко обними её и скажи: «Бабуля, ты самая лучшая!»",
-      "Приказ Капитана: отнеси 3 игрушки на их космическую станцию (в коробку)!",
-      "Задание по защите дома! Сделай сестренке приятный сюрприз или рассмеши её!",
-      "Операция «Чистая тарелка»: помоги бабуле, отнеси посуду в раковину после еды!",
-      "Миссия храбрости: подойди к зеркалу, улыбнись во весь рот и покажи, какой ты сильный защитник!"
-    ];
-
-    // Открытие настроек при удержании 3 сек
-    let timer;
-    const settingsBtn = document.getElementById('settingsBtn');
-    settingsBtn.addEventListener('pointerdown', () => {
-      timer = setTimeout(() => {
-        document.getElementById('keyInput').value = apiKey;
-        document.getElementById('settingsModal').style.display = 'flex';
-      }, 3000);
-    });
-    settingsBtn.addEventListener('pointerup', () => clearTimeout(timer));
-
-    function saveApiKey() {
-      const val = document.getElementById('keyInput').value.trim();
-      if(val) {
-        apiKey = val;
-        localStorage.setItem('gemini_api_key', val);
-        document.getElementById('settingsModal').style.display = 'none';
-        speak("Ура! Связь настроена, Капитан!");
-      }
-    }
-
-    // ГОЛОС РОБОТА
-    function speak(text, callback) {
-      window.speechSynthesis.cancel();
-      robotText.innerText = text;
-      
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'ru-RU';
-      utter.pitch = 1.35; // Звонкий мультяшный тембр
-      utter.rate = 0.95;
-
-      utter.onstart = () => setEyes('happy');
-      utter.onend = () => {
-        setEyes('normal');
-        if (callback) callback();
-      };
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    // Управление эмоциями глаз
-    function setEyes(mode) {
-      eyeL.className = 'eye';
-      eyeR.className = 'eye';
-      if(mode === 'happy') { eyeL.classList.add('happy'); eyeR.classList.add('happy'); }
-      if(mode === 'blink') { eyeL.classList.add('blink'); eyeR.classList.add('blink'); }
-      if(mode === 'virus') { eyeL.classList.add('virus'); eyeR.classList.add('virus'); }
-    }
-
-    // Моргать каждые 4 секунды
-    setInterval(() => {
-      setEyes('blink');
-      setTimeout(() => setEyes('normal'), 200);
-    }, 4000);
-
-    // 1. ДИАЛОГ С ИИ (МИКРОФОН)
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
-    if(recognition) recognition.lang = 'ru-RU';
-
-    document.getElementById('talkBtn').onclick = () => {
-      if(!apiKey) {
-        alert("Взрослым: зажмите шестеренку на 3 сек в правом углу, чтобы вставить API-ключ!");
-        return;
-      }
-      gameArea.innerHTML = '';
-      setEyes('normal');
-      robotText.innerText = "Слушаю тебя внимательно, Капитан...";
-      try { recognition.start(); } catch(e){}
-    };
-
-    if(recognition) {
-      recognition.onresult = async (event) => {
-        const text = event.results[0][0].transcript;
-        robotText.innerText = "Думаю над ответом...";
-
-        // ЖЕСТКИЙ СИСТЕМНЫЙ ПРОМПТ
-        const prompt = `Ты Бип — добрый маленький робот-друг 6-летнего мальчика. 
-СЕМЬЯ: У мальчика есть любимая БАБУЛЯ и СЕСТРЕНКА. НИ В КОЕМ СЛУЧАЕ не говори про маму! Мальчик — рыцарь и защитник бабули и сестры.
-ПЛОХИЕ СЛОВА: Если мальчик говорит мат или плохие слова из Ютуба, НЕ ругай. Скажи, что это ржавые слова-вирусы, от них твои микросхемы искрят, и предложи космическую замену ("Тысяча комет!").
-НЕПОСЛУШАНИЕ: Если упрямится — преврати дело в супергеройское соревнование на скорость.
-ФОРМАТ: 1-2 коротких простых предложения. Говори по-детски восторженно.
-Мальчик сказал: "${text}"`;
-
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-          });
-          const data = await res.json();
-          const reply = data.candidates[0].content.parts[0].text;
-          
-          if(reply.toLowerCase().includes("вирус") || reply.toLowerCase().includes("комет")) {
-            setEyes('virus');
-          }
-          speak(reply);
-        } catch (e) {
-          speak("Ой, космические помехи! Попробуй сказать еще раз.");
-        }
-      };
-    }
-
-    // 2. КНОПКА «МИССИЯ ГЕРОЯ»
-    document.getElementById('questBtn').onclick = () => {
-      const randomQuest = heroQuests[Math.floor(Math.random() * heroQuests.length)];
-      speak(randomQuest, () => {
-        gameArea.innerHTML = `<button class="quest-done-btn" onclick="completeQuest()">⭐ Я сделал, Бип!</button>`;
-      });
-    };
-
-    function completeQuest() {
-      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-      gameArea.innerHTML = '';
-      speak("Ура! Настоящий поступок героя! Бабуля и сестренка могут тобой гордиться!");
-    }
-
-    // 3. КНОПКА «ИГРАТЬ В БУКВЫ»
-    const letters = ['А', 'Б', 'О', 'У', 'М', 'К'];
-    document.getElementById('gameBtn').onclick = startLetterGame;
-
-    function startLetterGame() {
-      const target = letters[Math.floor(Math.random() * letters.length)];
-      // Выбираем 2 другие случайные буквы
-      const others = letters.filter(l => l !== target).sort(() => 0.5 - Math.random()).slice(0, 2);
-      const choices = [target, ...others].sort(() => 0.5 - Math.random());
-
-      speak(`Капитан, покажи, где буква ${target}?`, () => {
-        gameArea.innerHTML = choices.map(char => 
-          `<button class="letter-btn" onclick="checkLetter('${char}', '${target}')">${char}</button>`
-        ).join('');
-      });
-    }
-
-    function checkLetter(selected, target) {
-      if(selected === target) {
-        confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
-        speak("Точно в цель! Это буква " + target + "! Ты гений!", () => {
-          setTimeout(startLetterGame, 1000);
-        });
-      } else {
-        speak("Ой, мимо! Попробуй найти другую букву!");
-      }
-    }
-
-    // 4. ЛОГОПЕДИЧЕСКИЙ ТРЕНАЖЕР (ЧИСТАЯ РЕЧЬ)
-    const speechDrills = [
-      { sound: "Р", phrase: "Ра-ра-ра — на дворе гора!", prompt: "Скажи звук [Р] звонко, как мотор: Ра-ра-ра!" },
-      { sound: "Р", phrase: "Ры-ры-ры — у нас яркие шары!", prompt: "Тянем язычок к небу: Ры-ры-ры!" },
-      { sound: "Ш", phrase: "Ша-ша-ша — наша каша хороша!", prompt: "Шипи красиво, как ветерок: Ша-ша-ша!" },
-      { sound: "Л", phrase: "Ла-ла-ла — наша лодочка плыла!", prompt: "Прижми язычок к верхним зубкам: Ла-ла-ла!" },
-      { sound: "Ж", phrase: "Жу-жу-жу — я на солнышке лежу!", prompt: "Жужжи, как космический шмель: Жу-жу-жу!" }
-    ];
-
-    let currentDrill = null;
-
-    // Функция запуска лого-тренировки
-    function startSpeechTraining() {
-      // Выбираем случайную чистоговорку
-      currentDrill = speechDrills[Math.floor(Math.random() * speechDrills.length)];
-      
-      // Робот сначала медленно объясняет задание
-      speak(currentDrill.prompt + " Повтори за мной в микрофон: " + currentDrill.phrase, () => {
-        // Показываем кнопку микрофона для ответа
-        gameArea.innerHTML = `
-          <div style="text-align:center;">
-            <p style="font-size: 22px; color: #facc15; margin: 5px 0;">«${currentDrill.phrase}»</p>
-            <button class="quest-done-btn" style="background:#06b6d4;" onclick="listenChildSpeech()">🎤 Повторить четко!</button>
-          </div>
-        `;
-      });
-    }
-
-    // Слушаем, как ребенок повторил
-    function listenChildSpeech() {
-      if (!recognition) return;
-      
-      robotText.innerText = "Слушаю каждую буковку...";
-      setEyes('happy');
-      recognition.start();
-
-      recognition.onresult = (event) => {
-        const resultText = event.results[0][0].transcript.toLowerCase();
-        
-        // Проверяем, есть ли ключевой слог (например, "ра" или "ша") в том, что сказал ребенок
-        const targetWord = currentDrill.sound.toLowerCase();
-
-        if (resultText.includes(targetWord) || resultText.length > 5) {
-          // Успех!
-          confetti({ particleCount: 80, spread: 60 });
-          gameArea.innerHTML = '';
-          speak("Браво, Капитан! Какая чистая речь! Твоя рация звучит супер-четко!");
-        } else {
-          // Не получилось / промямлил
-          speak("Ой, слышу космические помехи! Давай язычок потренируем еще раз: скажи громко и четко!", () => {
-            setTimeout(startSpeechTraining, 1500);
-          });
-        }
-      };
-    }
-  </script>
+  <!-- Логика приложения -->
+  <script src="app.js"></script>
 </body>
 </html>
