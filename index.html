@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <!-- Стили -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=1">
 
   <!-- Библиотека салюта -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
@@ -24,10 +24,12 @@
   <!-- Скрытые настройки (удерживать 3 сек) -->
   <div id="settingsBtn" title="Настройки">⚙️</div>
 
-  <!-- Голова робота -->
-  <div class="robot-screen">
+  <!-- Голова робота с глазами и щечками -->
+  <div class="robot-screen" id="robotScreen">
+    <div class="cheek left"></div>
     <div class="eye" id="eyeLeft"></div>
     <div class="eye" id="eyeRight"></div>
+    <div class="cheek right"></div>
   </div>
 
   <!-- Текст речи робота -->
