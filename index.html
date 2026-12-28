@@ -2,29 +2,29 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Бип — Наставник Капитана Амира</title>
+
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.svg">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Бип — друг Капитана Амира</title>
+  <meta name="theme-color" content="#0f172a">
 
-  <!-- PWA настройки -->
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#111827">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
-  <!-- Стили -->
-  <link rel="stylesheet" href="style.css?v=1">
-
-  <!-- Библиотека салюта -->
+  <!-- Стили с версией v5 -->
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
 
-  <!-- Скрытые настройки (удерживать 3 сек) -->
-  <div id="settingsBtn" title="Настройки">⚙️</div>
+  <!-- Верхняя инфо-панель: Прогресс, Звезды, Батарея -->
+  <div class="top-bar">
+    <div class="badge" id="shipBtn" title="Ремонт звездолета">🛸 <span id="starCount">0</span> ⭐</div>
+    <div class="badge" id="levelBadge">Ранг: 1</div>
+    <div class="badge battery-badge" id="batteryBadge">🔋 <span id="batteryPercent">100</span>%</div>
+    <div id="settingsBtn" title="Настройки">⚙️</div>
+  </div>
 
-  <!-- Голова робота с глазами и щечками -->
+  <!-- Голова робота -->
   <div class="robot-screen" id="robotScreen">
     <div class="cheek left"></div>
     <div class="eye" id="eyeLeft"></div>
@@ -32,35 +32,43 @@
     <div class="cheek right"></div>
   </div>
 
-  <!-- Текст речи робота -->
-  <div class="dialog-bubble" id="robotText">Привет, Капитан Амир! Я твой робот Бип. Готов к приключениям!</div>
+  <!-- Речь робота -->
+  <div class="dialog-bubble" id="robotText">Привет, Капитан Амир! Я твой напарник Бип. Готов к космической миссии?</div>
 
-  <!-- Интерактивная зона -->
+  <!-- Интерактивная зона игры (динамическая) -->
   <div id="gameArea"></div>
 
-  <!-- Кнопки управления -->
+  <!-- Главный пульт: 2 главные кнопки вместо кучи мелких -->
   <div class="btn-grid">
-    <button class="main-btn btn-mic" id="talkBtn">🎤 Сказать Бипу</button>
-    <button class="main-btn btn-quest" id="questBtn">⭐ Миссия Героя</button>
-    <button class="main-btn btn-speech" id="speechBtn">🗣️ Четкая Речь</button>
-    <button class="main-btn btn-game" id="gameBtn">🚀 Космические Буквы</button>
+    <button class="main-btn btn-adventure" id="adventureBtn">🚀 Начать Миссию</button>
+    <button class="main-btn btn-mic" id="talkBtn">🎤 Секретный разговор с Бипом</button>
   </div>
 
-  <!-- Окно настроек ключа для взрослых -->
-  <div id="settingsModal">
-    <div class="modal-box">
-      <h3 style="text-align: center; margin-top: 0;">Настройки для семьи</h3>
-      <label>Google Gemini API Key:</label>
-      <input type="password" id="keyInput" placeholder="Вставьте ключ сюда">
-      <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
-        🎂 День рождения Амира: <b>30 ноября 2020 г.</b> (сохранено)
-      </div>
-      <button class="action-btn" style="width: 100%;" onclick="saveSettings()">Сохранить</button>
-      <button style="background:none; border:none; color:#94a3b8; width:100%; margin-top:10px; cursor:pointer;" onclick="closeSettings()">Закрыть</button>
+  <!-- Модальное окно "Ремонт Корабля" -->
+  <div id="shipModal" class="modal">
+    <div class="modal-box text-center">
+      <h3>Ремонт Звездолета Бипа 🛸</h3>
+      <p id="shipStatus">Собрано звезд: 0. Нужно 10 звезд для ремонта двигателя!</p>
+      <div class="ship-progress"><div id="shipBar" class="ship-bar"></div></div>
+      <button class="action-btn" style="margin-top:15px; width:100%;" onclick="closeShipModal()">Назад к миссиям</button>
     </div>
   </div>
 
-  <!-- Логика приложения -->
+  <!-- Скрытые настройки для взрослых -->
+  <div id="settingsModal" class="modal">
+    <div class="modal-box">
+      <h3 style="text-align: center; margin-top: 0;">Настройки для семьи</h3>
+      <label>Google Gemini API Key:</label>
+      <input type="password" id="keyInput" placeholder="Вставьте ключ">
+      <div style="font-size: 13px; color: #94a3b8; margin-bottom: 10px;">
+        🎂 Амир родился: <b>30 ноября 2020 г.</b>
+      </div>
+      <button class="action-btn" style="width: 100%;" onclick="saveSettings()">Сохранить</button>
+      <button class="btn-sub" onclick="resetBattery()">Зарядить Бипа на 100% ⚡</button>
+      <button class="btn-sub" onclick="closeSettings()">Закрыть</button>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
