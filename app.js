@@ -406,23 +406,16 @@ function testSpeech(target) {
 // ==========================================
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = SpeechRecognition ? new SpeechRecognition() : null;
-if (recognition) recognition.lang = 'ru-RU';
-
-document.getElementById('talkBtn').onclick = () => {
-  if (!apiKey) {
-    alert("Взрослым: зажмите шестеренку на 3 сек для настройки ключа!");
-    return;
-  }
-  playSfx('listen'); setMood('listen');
-  gameArea.innerHTML = '';
-  robotText.innerText = "Слушаю тебя, Капитан Амир...";
-  try { recognition.start(); } catch(e){}
-};
+// ==========================================
+// ДИАЛОГ С ИИ (АВТОМАТИЧЕСКИЙ ПОДБОР МОДЕЛИ)
+// ==========================================
+let workingModel = null; // Запомнит рабочую модель навсегда
 
 if (recognition) {
   recognition.onresult = async (event) => {
     const text = event.results[0][0].transcript;
-    setMood('think'); robotText.innerText = "Думаю...";
+    setMood('think'); 
+    robotText.innerText = "Связываюсь со спутником...";
 
     const prompt = `Ты Бип — добрый робот-исследователь, верный друг и наставник мальчика АМИРА (родился 30 ноября 2020 г.).
 КОНТЕКСТ: Амир сейчас на Ранге ${userState.level} обучения, собрал ${userState.stars} звезд.
@@ -431,13 +424,41 @@ if (recognition) {
 ДЛИНА: 1-2 коротких простых предложения, по-детски восторженно.
 Амир сказал: "${text}"`;
 
-  try {
+    try {
       const cleanKey = apiKey.trim();
-      
-      // Используем стабильную версию API v1 вместо устаревшей v1beta
-      let url = 'https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent';
-      
-      let res = await fetch(url, {
+
+      // ШАГ 1: Если мы еще не знаем точную модель вашего аккаунта — спрашиваем у Google список
+      if (!workingModel) {
+        robotText.innerText = "Настраиваю частоту...";
+        const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': cleanKey }
+        });
+        const listData = await listRes.json();
+        
+        if (listData.models && listData.models.length > 0) {
+          // Ищем модель со словом flash или любую умеющую отвечать на текст
+          const found = listData.models.find(m => 
+            m.supportedGenerationMethods && 
+            m.supportedGenerationMethods.includes('generateContent') &&
+            m.name.includes('flash')
+          ) || listData.models.find(m => 
+            m.supportedGenerationMethods && 
+            m.supportedGenerationMethods.includes('generateContent')
+          );
+
+          if (found) {
+            workingModel = found.name; // Например: "models/gemini-2.0-flash" или "models/gemini-1.5-flash-002"
+            console.log("Успешно найдена модель:", workingModel);
+          }
+        }
+      }
+
+      // Если список не отдался, берем универсальный запасной вариант
+      const modelToUse = workingModel || 'models/gemini-1.5-flash-latest';
+
+      // ШАГ 2: Отправляем сообщение Амира в найденную модель
+      robotText.innerText = "Бип думает...";
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelToUse}:generateContent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -446,21 +467,7 @@ if (recognition) {
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
       });
 
-      // Если Google просит версию 2.0 (для самых новых проектов)
-      if (!res.ok) {
-        url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
-        res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': cleanKey
-          },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-      }
-
       const data = await res.json();
-      
       if (data.error) throw new Error(data.error.message);
 
       const reply = data.candidates[0].content.parts[0].text;
@@ -469,7 +476,9 @@ if (recognition) {
         playSfx('virus'); setMood('virus');
       }
       speak(reply);
+
     } catch(e) {
+      workingModel = null; // сбрасываем при ошибке для повторного поиска
       robotText.innerText = "Ошибка: " + e.message;
       playSfx('virus'); setMood('virus');
       speak("Ой, ошибка: " + e.message);
